@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>钢燃料 · 库存中枢 | S1 账实一致原型</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.2"/><circle cx="17.5" cy="19.5" r="1.2"/></symbol>
+    <symbol id="i-inbound" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-outbound" viewBox="0 0 24 24"><path d="M12 14V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14"/><path d="M8 7h8"/><path d="M8 11h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m8.5 12 2 2 4-4"/><path d="M8 18h8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M7 12h10"/><path d="M10 19h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/><path d="M17 11h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 9A7 7 0 0 1 18 7l2 5"/><path d="M17.9 15A7 7 0 0 1 6 17l-2-5"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="m4.5 7.5 15 9"/><path d="m19.5 7.5-15 9"/><path d="m9 4 3 3 3-3"/><path d="m9 20 3-3 3 3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h4"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M7 7 4 14h6z"/><path d="M17 7l-3 7h6z"/><path d="M8 21h8"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="app-sidebar" id="app-sidebar">
+      <a class="brand" href="#/inventory/ledger" aria-label="返回库存台账">
+        <span class="brand-mark"><span>S1</span></span>
+        <span class="brand-copy">
+          <strong>钢燃料 · 库存中枢</strong>
+          <small>账实一致 / 单据闭环</small>
+        </span>
+      </a>
+
+      <nav class="app-nav" aria-label="主导航">
+        <div class="nav-group">
+          <div class="nav-label">基础</div>
+          <a class="nav-item" data-nav="master" href="#/master"><svg class="icon"><use href="#i-database"></use></svg><span>主数据管理</span><em>P01</em></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">采购</div>
+          <a class="nav-item" data-nav="purchase-orders" href="#/purchase/orders"><svg class="icon"><use href="#i-cart"></use></svg><span>采购订单</span><em>P02</em></a>
+          <a class="nav-item" data-nav="purchase-inbound" href="#/purchase/inbound"><svg class="icon"><use href="#i-inbound"></use></svg><span>采购入库</span><em>P03</em><b class="nav-dot"></b></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">销售</div>
+          <a class="nav-item" data-nav="sales-orders" href="#/sales/orders"><svg class="icon"><use href="#i-file"></use></svg><span>销售订单</span><em>P04</em></a>
+          <a class="nav-item" data-nav="sales-outbound" href="#/sales/outbound"><svg class="icon"><use href="#i-outbound"></use></svg><span>销售出库</span><em>P05</em></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">库存</div>
+          <a class="nav-item" data-nav="inventory-ledger" href="#/inventory/ledger"><svg class="icon"><use href="#i-book"></use></svg><span>库存台账</span><em>P06</em></a>
+          <a class="nav-item" data-nav="inventory-flows" href="#/inventory/flows"><svg class="icon"><use href="#i-list"></use></svg><span>库存流水</span><em>P07</em></a>
+          <a class="nav-item" data-nav="inventory-batches" href="#/inventory/batches"><svg class="icon"><use href="#i-layers"></use></svg><span>批次库存</span><em>P08</em></a>
+          <a class="nav-item" data-nav="inventory-counts" href="#/inventory/counts"><svg class="icon"><use href="#i-clipboard"></use></svg><span>盘点作业</span><em>P09</em><b class="nav-dot"></b></a>
+          <a class="nav-item" data-nav="inventory-adjustments" href="#/inventory/adjustments"><svg class="icon"><use href="#i-sliders"></use></svg><span>调整 / 调拨</span><em>P10</em></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">关账与审计</div>
+          <a class="nav-item" data-nav="inventory-close" href="#/inventory/close"><svg class="icon"><use href="#i-lock"></use></svg><span>月结锁账</span><em>P11</em><b class="nav-dot"></b></a>
+          <a class="nav-item" data-nav="audit-timeline" href="#/audit/timeline"><svg class="icon"><use href="#i-history"></use></svg><span>状态时间线</span><em>P12</em></a>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="store-chip">
+          <svg class="icon"><use href="#i-box"></use></svg>
+          <div><strong>燃料一库</strong><span>当前数据范围</span></div>
+          <svg class="icon chevron"><use href="#i-chevron-down"></use></svg>
+        </div>
+        <button class="prototype-note" data-action="about">原型说明 · v1.0</button>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" id="sidebar-scrim" data-action="close-nav"></div>
+
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-action="toggle-nav" aria-label="打开导航"><svg class="icon"><use href="#i-menu"></use></svg></button>
+      <div class="breadcrumb">
+        <span>燃料管理中心</span><span class="slash">/</span><strong id="breadcrumb-current">库存台账</strong>
+      </div>
+
+      <div class="topbar-tools">
+        <div class="global-search" id="global-search-wrap">
+          <svg class="icon"><use href="#i-search"></use></svg>
+          <input id="global-search" type="search" placeholder="搜索单号 / 批次 / 物料" autocomplete="off" aria-label="全局搜索">
+          <kbd>/</kbd>
+          <div class="search-pop" id="search-pop" hidden></div>
+        </div>
+        <div class="data-date"><span class="pulse"></span>数据日期 2026-12-18</div>
+        <button class="dep-toggle" id="dep-toggle" aria-pressed="true" data-action="toggle-deps">
+          <span class="dep-toggle-dot"></span>口径标注<span class="switch"><i></i></span>
+        </button>
+        <button class="icon-btn" data-action="notifications" aria-label="通知"><svg class="icon"><use href="#i-bell"></use></svg><span class="badge">3</span></button>
+        <button class="user-chip" data-action="user-menu">
+          <span class="avatar">李</span>
+          <span class="user-copy"><strong>李静</strong><small>库管员 · 燃料一库</small></span>
+          <svg class="icon chevron"><use href="#i-chevron-down"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main" id="app" tabindex="-1"></main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+
+  <script src="mock.js"></script>
+  <script src="app-core.js"></script>
+  <script src="views-a.js"></script>
+  <script src="views-b.js"></script>
+  <script src="views-c.js"></script>
+  <script src="drawers.js"></script>
+  <script src="actions.js"></script>
+  <script src="mutations.js"></script>
+</body>
+</html>
