@@ -273,8 +273,8 @@ G5/G6 是 ±0.02 的松弛带，而 <code>repair_sum()</code>（168–197 行）
 <thead><tr><th>键</th><th>类型 / 单位</th><th>语义（实测值见第 8 节）</th></tr></thead>
 <tbody>
 <tr><td class="n"><code>status</code></td><td class="n">string</td><td>恒为字面量 <code>"optimal"</code>（310 行写死，<b>不是</b> <code>LpStatus</code> 透传）；非最优时该文件根本不生成</td></tr>
-<tr><td class="n"><code>total_cost</code></td><td class="n">float，元/t</td><td><code>Σ price_i·x_i</code>，用完整 19 维向量（不受 <code>ratios</code> 过滤影响）</td></tr>
-<tr><td class="n"><code>total_emission</code></td><td class="n">float，kg CO2/t</td><td><code>Σ EF_i·x_i</code></td></tr>
+<tr><td class="n"><code>total_cost</code></td><td class="n">float，元/t</td><td><code>Σ price_i·x_i</code>，<b>累加时跳过 <code>x_i ≤ 0.001</code> 的变量</b>（与 <code>ratios</code> 同阈值，<code>robust_optimizer.py:176-183</code>）；无此项时等于全向量点积</td></tr>
+<tr><td class="n"><code>total_emission</code></td><td class="n">float，kg CO2/t</td><td><code>Σ EF_i·x_i</code>，同样跳过 <code>x_i ≤ 0.001</code>；<b>与 NSGA-II 的 <code>F[:,1]</code> 口径不同</b>（后者是完整向量点积，<code>nsga2_optimizer.py:232</code>）</td></tr>
 <tr><td class="n"><code>blend_properties.S_mean</code></td><td class="n">float，%</td><td>线性加权<b>均值口径</b>硫分（展示用，非约束校验值）</td></tr>
 <tr><td class="n"><code>blend_properties.A_mean</code></td><td class="n">float，%</td><td>线性加权均值灰分（展示用）</td></tr>
 <tr><td class="n"><code>blend_properties.V_mean</code></td><td class="n">float，%</td><td>线性加权均值挥发分（展示用）</td></tr>
