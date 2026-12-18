@@ -1,0 +1,3068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <title>钢燃料 · 库存中枢 | S1 账实一致原型</title>
+  <style>
+/* ============================================================
+   S1 燃料库存账实一致原型 · Design tokens & shell
+   ============================================================ */
+:root {
+  --primary: #1f6f8b;
+  --primary-hover: #17586f;
+  --primary-soft: #e6f1f4;
+  --primary-ink: #10485b;
+  --canvas: #eef2f4;
+  --surface: #ffffff;
+  --surface-2: #f7f9fa;
+  --surface-3: #edf2f4;
+  --ink: #17212b;
+  --ink-sub: #5f6e7a;
+  --ink-faint: #8796a1;
+  --border: #dbe3e7;
+  --border-strong: #c6d2d8;
+  --sidebar: #17242e;
+  --sidebar-2: #20333f;
+  --sidebar-text: #c8d4db;
+  --sidebar-muted: #7f95a1;
+  --success: #2f7d5a;
+  --success-soft: #e7f3ed;
+  --warning: #b7791f;
+  --warning-soft: #fbf3e4;
+  --danger: #b54747;
+  --danger-soft: #faecec;
+  --dep: #b7791f;
+  --dep-soft: #fdf6e9;
+  --info: #2d6f9e;
+  --info-soft: #eaf2f8;
+  --sidebar-w: 240px;
+  --topbar-h: 64px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --shadow-sm: 0 1px 2px rgba(23, 33, 43, .06);
+  --shadow-md: 0 8px 24px rgba(23, 33, 43, .08);
+  --shadow-lg: 0 18px 48px rgba(12, 24, 32, .18);
+  --font-body: "Noto Sans SC", "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-display: "DIN Alternate", "Bahnschrift", "Noto Sans SC", "PingFang SC", sans-serif;
+  --font-mono: "JetBrains Mono", "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  background:
+    radial-gradient(1100px 520px at 78% -12%, rgba(31, 111, 139, .10), transparent 60%),
+    linear-gradient(180deg, #f2f5f6 0%, var(--canvas) 100%);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 13px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: .36;
+  background-image: linear-gradient(rgba(23, 33, 43, .035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(23, 33, 43, .035) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(180deg, #000 0%, transparent 65%);
+  z-index: 0;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, h4, p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+svg { display: block; }
+.svg-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+.icon {
+  width: 18px; height: 18px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.icon.sm { width: 14px; height: 14px; }
+.icon.lg { width: 24px; height: 24px; }
+
+/* ============================================================
+   Shell
+   ============================================================ */
+.app-shell { position: relative; z-index: 1; min-height: 100vh; }
+.app-sidebar {
+  position: fixed; inset: 0 auto 0 0; width: var(--sidebar-w); z-index: 40;
+  display: flex; flex-direction: column;
+  color: var(--sidebar-text);
+  background:
+    linear-gradient(165deg, rgba(95, 179, 201, .12), transparent 38%),
+    linear-gradient(180deg, var(--sidebar) 0%, #111b23 100%);
+  border-right: 1px solid rgba(255, 255, 255, .06);
+  overflow: hidden;
+}
+.app-sidebar::before {
+  content: "";
+  position: absolute; inset: 0; pointer-events: none; opacity: .5;
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.025) 0 1px, transparent 1px 9px);
+  mask-image: linear-gradient(180deg, #000, transparent 75%);
+}
+.brand {
+  position: relative; display: flex; align-items: center; gap: 11px;
+  padding: 20px 18px 18px; border-bottom: 1px solid rgba(255, 255, 255, .07);
+}
+.brand-mark {
+  width: 38px; height: 38px; border-radius: 8px;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, #2b829c, #155267);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 6px 16px rgba(0,0,0,.24);
+  position: relative;
+}
+.brand-mark::after {
+  content: ""; position: absolute; inset: 5px; border: 1px solid rgba(255,255,255,.3);
+  border-radius: 4px;
+}
+.brand-mark span {
+  font-family: var(--font-display); font-size: 15px; font-weight: 700;
+  letter-spacing: .04em; color: #f6fbfc;
+}
+.brand-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.brand-copy strong { font-size: 14px; font-weight: 650; color: #ecf4f7; letter-spacing: .02em; }
+.brand-copy small { font-size: 10px; color: var(--sidebar-muted); letter-spacing: .06em; }
+.app-nav { position: relative; flex: 1; overflow-y: auto; padding: 12px 10px 18px; }
+.app-nav::-webkit-scrollbar { width: 4px; }
+.app-nav::-webkit-scrollbar-thumb { background: rgba(255,255,255,.14); border-radius: 4px; }
+.nav-group { margin-top: 10px; }
+.nav-group:first-child { margin-top: 0; }
+.nav-label {
+  padding: 6px 10px 5px; font-size: 10px; letter-spacing: .14em;
+  color: #6f8794; font-weight: 600;
+}
+.nav-item {
+  position: relative; display: flex; align-items: center; gap: 10px;
+  min-height: 38px; padding: 8px 9px 8px 11px; margin: 2px 0;
+  border-radius: 6px; color: #b9c8d0; font-size: 12.5px;
+  transition: background .16s var(--ease), color .16s var(--ease);
+}
+.nav-item .icon { width: 17px; height: 17px; color: #89a3af; }
+.nav-item span { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-item em {
+  font-style: normal; font-family: var(--font-display); font-size: 9px;
+  letter-spacing: .04em; color: #5f7885; border: 1px solid rgba(255,255,255,.09);
+  padding: 1px 4px; border-radius: 3px;
+}
+.nav-item:hover { background: rgba(255, 255, 255, .055); color: #eef7fa; }
+.nav-item:hover .icon { color: #9fc4d1; }
+.nav-item.active {
+  background: linear-gradient(90deg, rgba(31, 111, 139, .42), rgba(31, 111, 139, .12));
+  color: #f2fbfd;
+}
+.nav-item.active::before {
+  content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 3px;
+  border-radius: 0 3px 3px 0; background: #62b7cb;
+}
+.nav-item.active .icon { color: #82c8d7; }
+.nav-item.active em { color: #a9d6e2; border-color: rgba(130, 200, 215, .35); }
+.nav-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: #d9a441;
+  box-shadow: 0 0 0 3px rgba(217, 164, 65, .12);
+}
+.sidebar-foot {
+  position: relative; padding: 12px 12px 14px; border-top: 1px solid rgba(255,255,255,.07);
+}
+.store-chip {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px;
+  background: rgba(255,255,255,.045); border: 1px solid rgba(255,255,255,.07);
+  border-radius: 7px; color: #c9d9e1;
+}
+.store-chip > .icon { color: #8fb6c4; }
+.store-chip div { flex: 1; display: flex; flex-direction: column; line-height: 1.2; }
+.store-chip strong { font-size: 11.5px; font-weight: 600; }
+.store-chip span { font-size: 9.5px; color: #708995; }
+.store-chip .chevron { width: 13px; height: 13px; color: #6f8794; }
+.prototype-note {
+  width: 100%; margin-top: 9px; padding: 4px; border: 0; background: transparent;
+  color: #708995; font-size: 10px; text-align: left;
+}
+.prototype-note:hover { color: #a9c6d0; }
+.sidebar-scrim { display: none; }
+
+.topbar {
+  position: fixed; top: 0; left: var(--sidebar-w); right: 0; z-index: 30;
+  height: var(--topbar-h); display: flex; align-items: center; gap: 18px;
+  padding: 0 22px; background: rgba(255, 255, 255, .9);
+  border-bottom: 1px solid var(--border);
+  backdrop-filter: blur(12px);
+}
+.menu-toggle { display: none !important; }
+.breadcrumb { display: flex; align-items: center; gap: 9px; min-width: 210px; color: var(--ink-faint); font-size: 12px; }
+.breadcrumb .slash { color: #b8c5cc; }
+.breadcrumb strong { color: var(--ink); font-weight: 600; font-size: 13px; }
+.topbar-tools { margin-left: auto; display: flex; align-items: center; gap: 11px; }
+.global-search {
+  position: relative; display: flex; align-items: center; gap: 7px;
+  width: 278px; height: 34px; padding: 0 9px;
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+  transition: border-color .16s, box-shadow .16s, background .16s;
+}
+.global-search:focus-within { border-color: #8db9c7; background: #fff; box-shadow: 0 0 0 3px rgba(31, 111, 139, .09); }
+.global-search .icon { width: 15px; height: 15px; color: var(--ink-faint); }
+.global-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 12px; }
+.global-search input::placeholder { color: #9aa8b1; }
+.global-search kbd {
+  font-family: var(--font-mono); font-size: 9px; color: #8d9ba4;
+  border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 3px;
+  padding: 0 4px; line-height: 15px; background: #fff;
+}
+.search-pop {
+  position: absolute; top: 41px; left: 0; right: 0; z-index: 60;
+  background: #fff; border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: var(--shadow-md); overflow: hidden; padding: 5px;
+}
+.search-pop[hidden] { display: none; }
+.search-hit {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 8px 9px;
+  border: 0; background: transparent; border-radius: 5px; text-align: left;
+}
+.search-hit:hover { background: var(--surface-2); }
+.search-hit .icon { color: var(--primary); width: 15px; height: 15px; }
+.search-hit span { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.search-hit strong { font-size: 12px; font-family: var(--font-mono); font-weight: 600; }
+.search-hit small { font-size: 10px; color: var(--ink-faint); }
+.search-empty { padding: 12px; color: var(--ink-faint); font-size: 11px; text-align: center; }
+.data-date {
+  display: flex; align-items: center; gap: 6px; white-space: nowrap;
+  font-size: 10.5px; color: var(--ink-faint); letter-spacing: .01em;
+}
+.pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--success); box-shadow: 0 0 0 3px rgba(47,125,90,.12); }
+.dep-toggle {
+  display: flex; align-items: center; gap: 7px; white-space: nowrap;
+  height: 30px; padding: 0 8px; border: 1px solid var(--border); border-radius: 5px;
+  background: #fff; color: var(--ink-sub); font-size: 10.5px;
+}
+.dep-toggle:hover { border-color: var(--warning); color: var(--warning); }
+.dep-toggle-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dep); }
+.switch { width: 22px; height: 12px; border-radius: 8px; background: #ced8dd; position: relative; transition: background .16s; }
+.switch i { position: absolute; top: 2px; left: 2px; width: 8px; height: 8px; border-radius: 50%; background: #fff; transition: transform .16s var(--ease); }
+.dep-toggle[aria-pressed="true"] .switch { background: var(--dep); }
+.dep-toggle[aria-pressed="true"] .switch i { transform: translateX(10px); }
+.icon-btn {
+  position: relative; width: 32px; height: 32px; display: grid; place-items: center;
+  border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink-sub);
+}
+.icon-btn:hover { background: var(--surface-3); color: var(--ink); }
+.icon-btn .icon { width: 17px; height: 17px; }
+.badge {
+  position: absolute; top: 2px; right: 1px; min-width: 14px; height: 14px; padding: 0 3px;
+  border-radius: 7px; background: var(--danger); color: #fff; font-size: 9px;
+  line-height: 14px; text-align: center; border: 2px solid #fff;
+}
+.user-chip {
+  display: flex; align-items: center; gap: 8px; padding: 3px 4px 3px 3px;
+  border: 1px solid transparent; border-radius: 7px; background: transparent; text-align: left;
+}
+.user-chip:hover { background: var(--surface-2); border-color: var(--border); }
+.avatar {
+  width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center;
+  background: linear-gradient(145deg, #2b7f99, #16546a); color: #f4fbfd;
+  font-size: 12px; font-weight: 650; box-shadow: inset 0 0 0 1px rgba(255,255,255,.18);
+}
+.user-copy { display: flex; flex-direction: column; line-height: 1.18; }
+.user-copy strong { font-size: 11.5px; font-weight: 600; }
+.user-copy small { font-size: 9.5px; color: var(--ink-faint); }
+.user-chip .chevron { width: 13px; height: 13px; color: var(--ink-faint); }
+
+.app-main {
+  margin-left: var(--sidebar-w); padding: calc(var(--topbar-h) + 22px) 26px 48px;
+  min-height: 100vh; outline: none;
+}
+.page { max-width: 1560px; margin: 0 auto; animation: page-in .24s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+
+/* ============================================================
+   Page header / common
+   ============================================================ */
+.page-head { display: flex; align-items: flex-start; gap: 24px; margin-bottom: 16px; }
+.page-head-main { min-width: 0; flex: 1; }
+.eyebrow {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 5px;
+  font-family: var(--font-display); font-size: 10px; font-weight: 650;
+  letter-spacing: .15em; text-transform: uppercase; color: var(--primary);
+}
+.eyebrow::before { content: ""; width: 18px; height: 2px; background: var(--primary); }
+.page-title { font-family: var(--font-display); font-size: 26px; line-height: 1.18; letter-spacing: .01em; font-weight: 700; }
+.page-sub { margin-top: 5px; color: var(--ink-sub); font-size: 12px; max-width: 820px; }
+.page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; padding-top: 4px; }
+.dep-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 9px; }
+.dep-row-label { font-size: 10px; color: var(--ink-faint); letter-spacing: .03em; }
+.dep {
+  display: inline-flex; align-items: center; gap: 3px;
+  height: 19px; padding: 0 5px; border: 1px solid #e7c98f; border-radius: 3px;
+  background: var(--dep-soft); color: #8a5a13; font-family: var(--font-mono);
+  font-size: 9.5px; line-height: 17px; letter-spacing: .02em;
+  vertical-align: 1px;
+}
+.dep:hover { background: #fbecd1; border-color: var(--dep); }
+.dep::before { content: ""; width: 3px; height: 3px; border-radius: 50%; background: var(--dep); }
+.deps-off .dep, .deps-off .dep-row { display: none !important; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 34px; padding: 0 13px; border: 1px solid transparent; border-radius: 5px;
+  background: #fff; color: var(--ink); font-size: 11.5px; font-weight: 550;
+  white-space: nowrap; transition: background .15s, border-color .15s, color .15s, box-shadow .15s;
+}
+.btn .icon { width: 14px; height: 14px; }
+.btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.btn:focus-visible { outline: 2px solid rgba(31,111,139,.45); outline-offset: 1px; }
+.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); box-shadow: 0 1px 2px rgba(31,111,139,.25); }
+.btn.primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+.btn.secondary { border-color: var(--border-strong); color: var(--ink); }
+.btn.ghost { background: transparent; color: var(--ink-sub); }
+.btn.ghost:hover { background: var(--surface-3); }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger:hover { background: #9d3939; }
+.btn.warn { background: var(--warning-soft); border-color: #e8ca91; color: #8a5a13; }
+.btn.sm { height: 28px; padding: 0 9px; font-size: 10.5px; }
+.btn.xs { height: 24px; padding: 0 7px; font-size: 10px; }
+.btn:disabled, .btn.disabled { cursor: not-allowed; opacity: .48; box-shadow: none; }
+.btn:disabled:hover { background: #fff; border-color: transparent; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 14px 0 14px; }
+.kpi-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.kpi {
+  position: relative; overflow: hidden; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md); padding: 12px 13px 11px; box-shadow: var(--shadow-sm);
+  animation: kpi-in .3s var(--ease) both;
+}
+.kpi:nth-child(2) { animation-delay: .035s; }
+.kpi:nth-child(3) { animation-delay: .07s; }
+.kpi:nth-child(4) { animation-delay: .105s; }
+.kpi:nth-child(5) { animation-delay: .14s; }
+@keyframes kpi-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--primary); opacity: .65; }
+.kpi.warn::before { background: var(--warning); }
+.kpi.danger::before { background: var(--danger); }
+.kpi.success::before { background: var(--success); }
+.kpi-label { color: var(--ink-sub); font-size: 10.5px; letter-spacing: .02em; }
+.kpi-value { margin-top: 5px; font-family: var(--font-display); font-size: 24px; line-height: 1.1; font-weight: 650; letter-spacing: .01em; }
+.kpi-value small { font-family: var(--font-body); font-size: 10px; font-weight: 400; color: var(--ink-faint); margin-left: 3px; }
+.kpi-note { margin-top: 5px; display: flex; align-items: center; gap: 4px; font-size: 9.5px; color: var(--ink-faint); }
+.kpi-note.up { color: var(--success); }
+.kpi-note.down { color: var(--danger); }
+.kpi-bar { margin-top: 8px; height: 3px; border-radius: 3px; background: #edf1f3; overflow: hidden; }
+.kpi-bar i { display: block; height: 100%; border-radius: 3px; background: var(--primary); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+}
+.card-head { display: flex; align-items: center; gap: 12px; padding: 13px 15px; border-bottom: 1px solid var(--border); }
+.card-head h3 { font-size: 13px; font-weight: 650; }
+.card-head p { color: var(--ink-faint); font-size: 10.5px; margin-top: 1px; }
+.card-head .spacer { flex: 1; }
+.card-body { padding: 14px 15px; }
+
+.toolbar {
+  display: flex; align-items: flex-end; gap: 9px; flex-wrap: wrap;
+  padding: 12px 14px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-md) var(--radius-md) 0 0; border-bottom: 0;
+}
+.field { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
+.field label { font-size: 9.5px; color: var(--ink-faint); letter-spacing: .03em; }
+.input, .select {
+  height: 32px; border: 1px solid var(--border); border-radius: 5px; background: #fff;
+  padding: 0 9px; font-size: 11.5px; outline: 0; min-width: 0;
+  transition: border-color .15s, box-shadow .15s;
+}
+.input::placeholder { color: #a7b3ba; }
+.input:focus, .select:focus { border-color: #8db9c7; box-shadow: 0 0 0 3px rgba(31,111,139,.08); }
+.input.error { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(181,71,71,.08); }
+.select { appearance: none; padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, #778892 50%), linear-gradient(135deg, #778892 50%, transparent 50%); background-position: calc(100% - 13px) 14px, calc(100% - 9px) 14px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
+.toolbar .spacer { flex: 1; }
+.toolbar-actions { display: flex; gap: 7px; align-items: center; }
+
+.table-card { border-radius: 0 0 var(--radius-md) var(--radius-md); overflow: hidden; }
+.table-tools { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); background: #fff; }
+.table-tools .count { color: var(--ink-faint); font-size: 10.5px; }
+.table-tools .spacer { flex: 1; }
+.table-scroll { overflow-x: auto; background: #fff; }
+table.data-table { width: 100%; border-collapse: collapse; min-width: 800px; }
+.data-table th {
+  position: sticky; top: 0; z-index: 2; background: #f6f9fa;
+  padding: 9px 12px; text-align: left; font-size: 9.5px; font-weight: 600;
+  color: var(--ink-sub); letter-spacing: .04em; border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table td { padding: 9px 12px; border-bottom: 1px solid #edf2f4; font-size: 11.5px; vertical-align: middle; }
+.data-table tbody tr { transition: background .12s; cursor: pointer; }
+.data-table tbody tr:hover { background: #f5f9fa; }
+.data-table tbody tr:last-child td { border-bottom: 0; }
+.data-table .num { text-align: right; font-family: var(--font-mono); font-size: 10.5px; white-space: nowrap; }
+.data-table .mono { font-family: var(--font-mono); font-size: 10.5px; letter-spacing: -.02em; white-space: nowrap; }
+.data-table .sub { display: block; color: var(--ink-faint); font-size: 9.5px; margin-top: 1px; }
+.data-table .strong { font-weight: 600; }
+.data-table .muted { color: var(--ink-faint); }
+.data-table .center { text-align: center; }
+.data-table .actions { text-align: right; white-space: nowrap; }
+.row-action {
+  border: 1px solid transparent; background: transparent; color: var(--primary);
+  padding: 3px 5px; border-radius: 4px; font-size: 10.5px;
+}
+.row-action:hover { background: var(--primary-soft); }
+.row-action.danger { color: var(--danger); }
+.row-action.danger:hover { background: var(--danger-soft); }
+.doc-link { color: var(--primary-ink); font-family: var(--font-mono); font-size: 10.5px; border-bottom: 1px dashed #9fc5d2; }
+.doc-link:hover { color: var(--primary); border-color: var(--primary); }
+
+.status {
+  display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px;
+  border-radius: 3px; font-size: 9.5px; white-space: nowrap; font-weight: 550;
+}
+.status::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.status.success, .status.done, .status.approved { background: var(--success-soft); color: #276849; }
+.status.warning, .status.pending, .status.processing { background: var(--warning-soft); color: #8a5a13; }
+.status.danger, .status.rejected, .status.blocked { background: var(--danger-soft); color: #9d3939; }
+.status.info, .status.open { background: var(--info-soft); color: #245d85; }
+.status.neutral, .status.draft { background: #edf1f3; color: #62737e; }
+.status.locked { background: #e9edf0; color: #42525d; }
+.status.locked::before { border-radius: 0; transform: rotate(45deg); }
+.tag {
+  display: inline-flex; align-items: center; height: 19px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 3px; background: #fff;
+  color: var(--ink-sub); font-size: 9.5px; white-space: nowrap;
+}
+.tag.good { border-color: #bcdccb; background: #f1f9f5; color: #276849; }
+.tag.bad { border-color: #e7bcbc; background: #fdf2f2; color: #9d3939; }
+.tag.wait { border-color: #ead2a7; background: #fdf7ea; color: #8a5a13; }
+.tag.sm { height: 17px; padding: 0 4px; font-size: 9px; }
+
+.progress { display: flex; align-items: center; gap: 7px; min-width: 100px; }
+.progress-track { flex: 1; height: 5px; border-radius: 4px; background: #edf1f3; overflow: hidden; }
+.progress-track i { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.progress span { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-sub); min-width: 34px; text-align: right; }
+.progress.warn .progress-track i { background: var(--warning); }
+.progress.danger .progress-track i { background: var(--danger); }
+
+.tabs { display: flex; align-items: center; gap: 2px; border-bottom: 1px solid var(--border); padding: 0 2px; }
+.tab {
+  position: relative; height: 36px; padding: 0 12px; border: 0; background: transparent;
+  color: var(--ink-sub); font-size: 11.5px;
+}
+.tab:hover { color: var(--ink); background: var(--surface-2); }
+.tab.active { color: var(--primary-ink); font-weight: 600; }
+.tab.active::after { content: ""; position: absolute; left: 10px; right: 10px; bottom: -1px; height: 2px; background: var(--primary); }
+.tab .count { margin-left: 4px; font-family: var(--font-mono); font-size: 9px; color: var(--ink-faint); }
+
+.panel-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(300px, .8fr); gap: 14px; }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.section-title { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 650; }
+.section-title .line { flex: 1; height: 1px; background: var(--border); }
+.muted { color: var(--ink-faint); }
+.mono { font-family: var(--font-mono); }
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.right { text-align: right; }
+.nowrap { white-space: nowrap; }
+.divider { height: 1px; background: var(--border); margin: 12px 0; }
+.empty-state { padding: 34px 20px; text-align: center; color: var(--ink-faint); }
+.empty-state .icon { margin: 0 auto 8px; color: #aab8c0; width: 26px; height: 26px; }
+.empty-state p { font-size: 11.5px; }
+.empty-state small { font-size: 10px; color: #a3b0b8; }
+
+/* ============================================================
+   Details / drawers / modals
+   ============================================================ */
+.drawer-backdrop, .modal-backdrop {
+  position: fixed; inset: 0; z-index: 80; background: rgba(15, 27, 35, .38);
+  backdrop-filter: blur(2px); animation: fade-in .16s both;
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.drawer {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(560px, 94vw);
+  display: flex; flex-direction: column; background: #f7f9fa;
+  box-shadow: var(--shadow-lg); animation: drawer-in .22s var(--ease) both;
+}
+@keyframes drawer-in { from { transform: translateX(24px); opacity: .8; } to { transform: none; opacity: 1; } }
+.drawer-head { display: flex; align-items: flex-start; gap: 12px; padding: 17px 18px 14px; background: #fff; border-bottom: 1px solid var(--border); }
+.drawer-head-main { flex: 1; min-width: 0; }
+.drawer-eyebrow { display: flex; align-items: center; gap: 7px; font-size: 9.5px; color: var(--ink-faint); letter-spacing: .08em; text-transform: uppercase; }
+.drawer-title { margin-top: 4px; font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: .01em; }
+.drawer-sub { margin-top: 3px; font-size: 10.5px; color: var(--ink-sub); }
+.drawer-body { flex: 1; overflow-y: auto; padding: 14px 18px 22px; }
+.drawer-foot { display: flex; align-items: center; gap: 8px; padding: 11px 18px; background: #fff; border-top: 1px solid var(--border); }
+.drawer-foot .spacer { flex: 1; }
+.detail-section { margin-bottom: 16px; }
+.detail-section h4 { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; font-size: 10px; color: var(--ink-faint); letter-spacing: .08em; text-transform: uppercase; }
+.detail-section h4 .line { flex: 1; height: 1px; background: var(--border); }
+.detail-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.detail-grid .item { padding: 9px 11px; border-bottom: 1px solid #edf2f4; min-width: 0; }
+.detail-grid .item:nth-child(odd) { border-right: 1px solid #edf2f4; }
+.detail-grid .item:nth-last-child(-n+2) { border-bottom: 0; }
+.detail-grid label { display: block; color: var(--ink-faint); font-size: 9.5px; margin-bottom: 2px; }
+.detail-grid strong { display: block; font-size: 11.5px; font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+.mini-table th { background: #f6f9fa; padding: 7px 9px; text-align: left; font-size: 9px; color: var(--ink-sub); font-weight: 600; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.mini-table td { padding: 7px 9px; font-size: 10.5px; border-bottom: 1px solid #edf2f4; }
+.mini-table tr:last-child td { border-bottom: 0; }
+.mini-table .num { text-align: right; font-family: var(--font-mono); }
+
+.modal {
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+  width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 56px);
+  display: flex; flex-direction: column; background: #fff; border-radius: 9px;
+  box-shadow: var(--shadow-lg); animation: modal-in .18s var(--ease) both;
+}
+.modal.wide { width: min(760px, calc(100vw - 32px)); }
+@keyframes modal-in { from { opacity: 0; transform: translate(-50%, -48%) scale(.985); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
+.modal-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px 13px; border-bottom: 1px solid var(--border); }
+.modal-head-main { flex: 1; }
+.modal-title { font-family: var(--font-display); font-size: 18px; font-weight: 650; }
+.modal-sub { margin-top: 2px; font-size: 10.5px; color: var(--ink-sub); }
+.modal-body { overflow-y: auto; padding: 15px 18px; }
+.modal-foot { display: flex; align-items: center; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--border); background: #fbfcfc; border-radius: 0 0 9px 9px; }
+.modal-foot .spacer { flex: 1; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 11px 12px; }
+.form-grid .full { grid-column: 1 / -1; }
+.form-field { display: flex; flex-direction: column; gap: 4px; }
+.form-field label { font-size: 10px; color: var(--ink-sub); }
+.form-field label .req { color: var(--danger); }
+.form-field .input, .form-field .select { width: 100%; }
+.form-hint { font-size: 9.5px; color: var(--ink-faint); margin-top: 2px; }
+.form-error { font-size: 9.5px; color: var(--danger); margin-top: 2px; }
+.form-section { grid-column: 1 / -1; display: flex; align-items: center; gap: 7px; margin: 4px 0 -2px; font-size: 9.5px; color: var(--ink-faint); letter-spacing: .06em; text-transform: uppercase; }
+.form-section .line { flex: 1; height: 1px; background: var(--border); }
+.calc-box { background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: 6px; padding: 9px 11px; font-size: 10.5px; color: var(--ink-sub); }
+.calc-box strong { color: var(--ink); font-family: var(--font-mono); }
+.calc-box .dep { margin-left: 3px; }
+.confirm-box { text-align: center; padding: 4px 6px 8px; }
+.confirm-icon { width: 44px; height: 44px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; background: var(--warning-soft); color: var(--warning); }
+.confirm-icon.danger { background: var(--danger-soft); color: var(--danger); }
+.confirm-box h4 { font-size: 15px; margin-bottom: 4px; }
+.confirm-box p { font-size: 11px; color: var(--ink-sub); }
+.confirm-box .summary { margin-top: 10px; padding: 9px 11px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 5px; text-align: left; font-size: 10.5px; }
+
+.toast-root { position: fixed; right: 22px; bottom: 20px; z-index: 120; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+.toast {
+  min-width: 250px; max-width: 360px; display: flex; align-items: flex-start; gap: 9px;
+  padding: 10px 12px; background: #1b2a34; color: #eaf4f7; border-radius: 6px;
+  box-shadow: var(--shadow-md); font-size: 11px; animation: toast-in .2s var(--ease) both;
+}
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.toast .icon { width: 16px; height: 16px; margin-top: 1px; color: #7fd0b5; }
+.toast.danger .icon { color: #f0a3a3; }
+.toast.warning .icon { color: #e9c078; }
+.toast span { flex: 1; line-height: 1.45; }
+
+/* ============================================================
+   Timeline / audit
+   ============================================================ */
+.timeline { position: relative; padding-left: 18px; }
+.timeline::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: 1px; background: var(--border); }
+.tl-item { position: relative; padding: 0 0 16px 0; }
+.tl-item:last-child { padding-bottom: 0; }
+.tl-dot { position: absolute; left: -18px; top: 3px; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 2px solid var(--primary); }
+.tl-item.warn .tl-dot { border-color: var(--warning); }
+.tl-item.danger .tl-dot { border-color: var(--danger); }
+.tl-item.done .tl-dot { border-color: var(--success); background: var(--success); }
+.tl-time { font-family: var(--font-mono); font-size: 9px; color: var(--ink-faint); }
+.tl-title { margin-top: 2px; font-size: 11.5px; font-weight: 600; }
+.tl-desc { margin-top: 1px; font-size: 10px; color: var(--ink-sub); }
+.tl-meta { margin-top: 3px; font-size: 9.5px; color: var(--ink-faint); }
+.audit-table { width: 100%; border-collapse: collapse; }
+.audit-table th { padding: 7px 9px; text-align: left; background: #f6f9fa; border-bottom: 1px solid var(--border); font-size: 9px; color: var(--ink-sub); font-weight: 600; white-space: nowrap; }
+.audit-table td { padding: 7px 9px; border-bottom: 1px solid #edf2f4; font-size: 10.5px; vertical-align: top; }
+.audit-table tr:last-child td { border-bottom: 0; }
+.before-after { font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-sub); }
+.before-after span { color: var(--ink-faint); }
+.before-after strong { color: var(--ink); font-weight: 550; }
+
+/* ============================================================
+   Close / check / misc
+   ============================================================ */
+.lock-hero { display: grid; grid-template-columns: 1fr auto; gap: 14px; align-items: center; padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: linear-gradient(120deg, #fff, #f5f9fa); }
+.lock-hero-main { display: flex; align-items: center; gap: 13px; }
+.lock-icon { width: 48px; height: 48px; border-radius: 9px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); border: 1px solid #c9e1e8; }
+.lock-icon .icon { width: 23px; height: 23px; }
+.lock-hero h3 { font-family: var(--font-display); font-size: 18px; font-weight: 650; }
+.lock-hero p { color: var(--ink-sub); font-size: 10.5px; margin-top: 2px; }
+.check-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.check-item { display: flex; align-items: flex-start; gap: 8px; padding: 10px 11px; border: 1px solid var(--border); border-radius: 6px; background: #fff; }
+.check-item .check-icon { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; flex: none; background: var(--success-soft); color: var(--success); }
+.check-item.fail .check-icon { background: var(--warning-soft); color: var(--warning); }
+.check-item .check-icon .icon { width: 12px; height: 12px; }
+.check-item h5 { font-size: 10.5px; font-weight: 600; }
+.check-item p { font-size: 9.5px; color: var(--ink-faint); margin-top: 1px; }
+.issue-list { display: flex; flex-direction: column; gap: 6px; }
+.issue {
+  display: flex; align-items: center; gap: 9px; padding: 9px 10px; border: 1px solid #eddfc4;
+  background: #fffdf8; border-radius: 5px; font-size: 10.5px;
+}
+.issue .icon { width: 14px; height: 14px; color: var(--warning); }
+.issue span { flex: 1; }
+.issue .doc-link { font-family: var(--font-body); font-size: 10.5px; border-bottom-style: dotted; }
+.legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 9.5px; color: var(--ink-faint); }
+.legend i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; }
+.legend .ok i { background: var(--success); }
+.legend .warn i { background: var(--warning); }
+.legend .bad i { background: var(--danger); }
+.legend .dep i { background: var(--dep); }
+.mini-chart { display: flex; align-items: flex-end; gap: 4px; height: 42px; padding-top: 4px; }
+.mini-chart i { flex: 1; min-width: 3px; background: #cfe0e6; border-radius: 2px 2px 0 0; transition: height .3s var(--ease); }
+.mini-chart i.hot { background: var(--primary); }
+.hbar { display: flex; align-items: center; gap: 8px; }
+.hbar-track { flex: 1; height: 6px; border-radius: 4px; background: #edf1f3; overflow: hidden; }
+.hbar-track i { display: block; height: 100%; border-radius: 4px; background: var(--primary); }
+.hbar span { width: 34px; text-align: right; font-family: var(--font-mono); font-size: 9.5px; color: var(--ink-sub); }
+
+.caliber-modal .modal-body { padding-top: 10px; }
+.caliber-title { display: flex; align-items: center; gap: 8px; }
+.caliber-code { font-family: var(--font-mono); font-size: 11px; color: var(--dep); background: var(--dep-soft); border: 1px solid #e7c98f; border-radius: 3px; padding: 2px 6px; }
+.caliber-value { margin-top: 10px; padding: 10px 12px; background: #fffdf8; border: 1px solid #eddfc4; border-radius: 5px; font-size: 11px; }
+.caliber-value label { display: block; font-size: 9.5px; color: var(--dep); margin-bottom: 3px; letter-spacing: .06em; text-transform: uppercase; }
+.caliber-note { margin-top: 10px; font-size: 10.5px; color: var(--ink-sub); line-height: 1.65; }
+.caliber-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.caliber-list button { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border: 1px solid var(--border); border-radius: 5px; background: #fff; text-align: left; font-size: 10.5px; }
+.caliber-list button:hover { border-color: var(--dep); background: var(--dep-soft); }
+.caliber-list button span { flex: 1; }
+.caliber-list button em { font-style: normal; color: var(--ink-faint); font-size: 9px; }
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 1280px) {
+  .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpi-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .panel-grid { grid-template-columns: 1fr; }
+  .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .user-copy { display: none; }
+}
+@media (max-width: 1100px) {
+  .app-sidebar { transform: translateX(-100%); transition: transform .22s var(--ease); box-shadow: var(--shadow-lg); }
+  body.nav-open .app-sidebar { transform: none; }
+  body.nav-open .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 35; background: rgba(15,27,35,.35); }
+  .topbar { left: 0; }
+  .app-main { margin-left: 0; }
+  .menu-toggle { display: grid !important; }
+  .global-search { width: 220px; }
+}
+@media (max-width: 820px) {
+  .app-main { padding: calc(var(--topbar-h) + 16px) 14px 32px; }
+  .page-head { flex-direction: column; gap: 10px; }
+  .page-actions { justify-content: flex-start; padding-top: 0; }
+  .page-title { font-size: 22px; }
+  .kpi-grid, .kpi-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .data-date, .dep-toggle, .topbar-tools .icon-btn { display: none; }
+  .global-search { width: min(42vw, 200px); }
+  .global-search kbd { display: none; }
+  .check-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .detail-grid .item:nth-child(odd) { border-right: 0; }
+  .detail-grid .item:nth-last-child(-n+2) { border-bottom: 1px solid #edf2f4; }
+  .detail-grid .item:last-child { border-bottom: 0; }
+  .toolbar { align-items: stretch; }
+  .field { flex: 1 1 140px; }
+  .toolbar .spacer { display: none; }
+  .lock-hero { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .topbar { padding: 0 10px; gap: 8px; }
+  .breadcrumb { min-width: 0; }
+  .breadcrumb span:first-child, .breadcrumb .slash { display: none; }
+  .global-search { width: 38vw; }
+  .user-chip .chevron { display: none; }
+  .kpi-grid, .kpi-grid.four { grid-template-columns: 1fr 1fr; gap: 7px; }
+  .kpi-value { font-size: 20px; }
+  .page-title { font-size: 20px; }
+  .drawer { width: 100vw; }
+  .modal { width: calc(100vw - 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+  </style>
+</head>
+<body>
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5.5" rx="7.5" ry="3"/><path d="M4.5 5.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/><path d="M4.5 11.5v6c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-6"/></symbol>
+    <symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.6L20.5 8H6"/><circle cx="9.5" cy="19.5" r="1.2"/><circle cx="17.5" cy="19.5" r="1.2"/></symbol>
+    <symbol id="i-inbound" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-outbound" viewBox="0 0 24 24"><path d="M12 14V3"/><path d="m7.5 7.5 4.5-4.5 4.5 4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5v14"/><path d="M8 7h8"/><path d="M8 11h6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/></symbol>
+    <symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="m8.5 12 2 2 4-4"/><path d="M8 18h8"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h10"/><path d="M18 7h2"/><circle cx="16" cy="7" r="2"/><path d="M4 17h2"/><path d="M10 17h10"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></symbol>
+    <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16"/><path d="M7 12h10"/><path d="M10 19h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M5 21h14"/></symbol>
+    <symbol id="i-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5"/><rect x="4" y="8" width="16" height="9" rx="2"/><path d="M7 14h10v7H7z"/><path d="M17 11h.01"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12"/><path d="M18 6 6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.8 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.8a2 2 0 0 0-3.4 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 9A7 7 0 0 1 18 7l2 5"/><path d="M17.9 15A7 7 0 0 1 6 17l-2-5"/></symbol>
+    <symbol id="i-snow" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="m4.5 7.5 15 9"/><path d="m19.5 7.5-15 9"/><path d="m9 4 3 3 3-3"/><path d="m9 20 3-3 3 3"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 13h6"/><path d="M9 17h4"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5"/><path d="M12 12v9"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="1.6"/><circle cx="18" cy="18" r="1.6"/></symbol>
+    <symbol id="i-scale" viewBox="0 0 24 24"><path d="M12 3v18"/><path d="M5 7h14"/><path d="M7 7 4 14h6z"/><path d="M17 7l-3 7h6z"/><path d="M8 21h8"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="app-sidebar" id="app-sidebar">
+      <a class="brand" href="#/inventory/ledger" aria-label="返回库存台账">
+        <span class="brand-mark"><span>S1</span></span>
+        <span class="brand-copy">
+          <strong>钢燃料 · 库存中枢</strong>
+          <small>账实一致 / 单据闭环</small>
+        </span>
+      </a>
+
+      <nav class="app-nav" aria-label="主导航">
+        <div class="nav-group">
+          <div class="nav-label">基础</div>
+          <a class="nav-item" data-nav="master" href="#/master"><svg class="icon"><use href="#i-database"></use></svg><span>主数据管理</span><em>P01</em></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">采购</div>
+          <a class="nav-item" data-nav="purchase-orders" href="#/purchase/orders"><svg class="icon"><use href="#i-cart"></use></svg><span>采购订单</span><em>P02</em></a>
+          <a class="nav-item" data-nav="purchase-inbound" href="#/purchase/inbound"><svg class="icon"><use href="#i-inbound"></use></svg><span>采购入库</span><em>P03</em><b class="nav-dot"></b></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">销售</div>
+          <a class="nav-item" data-nav="sales-orders" href="#/sales/orders"><svg class="icon"><use href="#i-file"></use></svg><span>销售订单</span><em>P04</em></a>
+          <a class="nav-item" data-nav="sales-outbound" href="#/sales/outbound"><svg class="icon"><use href="#i-outbound"></use></svg><span>销售出库</span><em>P05</em></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">库存</div>
+          <a class="nav-item" data-nav="inventory-ledger" href="#/inventory/ledger"><svg class="icon"><use href="#i-book"></use></svg><span>库存台账</span><em>P06</em></a>
+          <a class="nav-item" data-nav="inventory-flows" href="#/inventory/flows"><svg class="icon"><use href="#i-list"></use></svg><span>库存流水</span><em>P07</em></a>
+          <a class="nav-item" data-nav="inventory-batches" href="#/inventory/batches"><svg class="icon"><use href="#i-layers"></use></svg><span>批次库存</span><em>P08</em></a>
+          <a class="nav-item" data-nav="inventory-counts" href="#/inventory/counts"><svg class="icon"><use href="#i-clipboard"></use></svg><span>盘点作业</span><em>P09</em><b class="nav-dot"></b></a>
+          <a class="nav-item" data-nav="inventory-adjustments" href="#/inventory/adjustments"><svg class="icon"><use href="#i-sliders"></use></svg><span>调整 / 调拨</span><em>P10</em></a>
+        </div>
+        <div class="nav-group">
+          <div class="nav-label">关账与审计</div>
+          <a class="nav-item" data-nav="inventory-close" href="#/inventory/close"><svg class="icon"><use href="#i-lock"></use></svg><span>月结锁账</span><em>P11</em><b class="nav-dot"></b></a>
+          <a class="nav-item" data-nav="audit-timeline" href="#/audit/timeline"><svg class="icon"><use href="#i-history"></use></svg><span>状态时间线</span><em>P12</em></a>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div class="store-chip">
+          <svg class="icon"><use href="#i-box"></use></svg>
+          <div><strong>燃料一库</strong><span>当前数据范围</span></div>
+          <svg class="icon chevron"><use href="#i-chevron-down"></use></svg>
+        </div>
+        <button class="prototype-note" data-action="about">原型说明 · v1.0</button>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" id="sidebar-scrim" data-action="close-nav"></div>
+
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" data-action="toggle-nav" aria-label="打开导航"><svg class="icon"><use href="#i-menu"></use></svg></button>
+      <div class="breadcrumb">
+        <span>燃料管理中心</span><span class="slash">/</span><strong id="breadcrumb-current">库存台账</strong>
+      </div>
+
+      <div class="topbar-tools">
+        <div class="global-search" id="global-search-wrap">
+          <svg class="icon"><use href="#i-search"></use></svg>
+          <input id="global-search" type="search" placeholder="搜索单号 / 批次 / 物料" autocomplete="off" aria-label="全局搜索">
+          <kbd>/</kbd>
+          <div class="search-pop" id="search-pop" hidden></div>
+        </div>
+        <div class="data-date"><span class="pulse"></span>数据日期 2026-12-18</div>
+        <button class="dep-toggle" id="dep-toggle" aria-pressed="true" data-action="toggle-deps">
+          <span class="dep-toggle-dot"></span>口径标注<span class="switch"><i></i></span>
+        </button>
+        <button class="icon-btn" data-action="notifications" aria-label="通知"><svg class="icon"><use href="#i-bell"></use></svg><span class="badge">3</span></button>
+        <button class="user-chip" data-action="user-menu">
+          <span class="avatar">李</span>
+          <span class="user-copy"><strong>李静</strong><small>库管员 · 燃料一库</small></span>
+          <svg class="icon chevron"><use href="#i-chevron-down"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="app-main" id="app" tabindex="-1"></main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div class="toast-root" id="toast-root" aria-live="polite"></div>
+
+  <script>
+/* ==== mock.js ==== */
+/* ============================================================
+   mock.js — S1 原型统一示例数据（单一数据源）
+   所有页面共享同一套物料、供应商、仓库、批次、单据与流水。
+   ============================================================ */
+window.DB = {
+  meta: {
+    company: "某钢铁厂 · 燃料管理中心",
+    date: "2026-12-18",
+    user: "李静",
+    role: "库管员",
+    warehouse: "燃料一库"
+  },
+
+  materials: [
+    { code: "M-001", name: "主焦煤", type: "炼焦煤", spec: "Ad ≤ 10.5% · St,d ≤ 0.8%", unit: "吨", warehouse: "燃料一库", status: "启用", stock: 1200, available: 900 },
+    { code: "M-002", name: "肥煤", type: "炼焦煤", spec: "G ≥ 85 · Y ≥ 25mm", unit: "吨", warehouse: "燃料一库", status: "启用", stock: 800, available: 600 },
+    { code: "M-003", name: "瘦煤", type: "炼焦煤", spec: "Vdaf 10–16% · G ≥ 20", unit: "吨", warehouse: "燃料一库", status: "启用", stock: 700, available: 450 },
+    { code: "M-004", name: "气煤", type: "炼焦煤", spec: "Vdaf 28–37% · G ≥ 50", unit: "吨", warehouse: "燃料一库", status: "启用", stock: 500, available: 500 },
+    { code: "M-005", name: "喷吹无烟煤", type: "喷吹煤", spec: "Ad ≤ 11% · St,d ≤ 0.6%", unit: "吨", warehouse: "燃料一库", status: "启用", stock: 1500, available: 1200 },
+    { code: "M-006", name: "喷吹烟煤", type: "喷吹煤", spec: "Vdaf 8–12% · Qnet,ar ≥ 24MJ", unit: "吨", warehouse: "喷吹煤仓", status: "启用", stock: 600, available: 0 },
+    { code: "M-007", name: "焦炭", type: "焦炭", spec: "CSR ≥ 60% · Ad ≤ 12.5%", unit: "吨", warehouse: "燃料二库", status: "启用", stock: 260, available: 260 }
+  ],
+
+  suppliers: [
+    { code: "S-001", name: "冀中能源峰峰分公司", type: "国有大型", contact: "王经理", phone: "138****2216", status: "启用", materials: "主焦煤 / 肥煤" },
+    { code: "S-002", name: "武安市天尔工贸", type: "民营", contact: "赵经理", phone: "139****0873", status: "启用", materials: "肥煤 / 主焦煤" },
+    { code: "S-003", name: "山东凯嘉能源科技", type: "民营", contact: "孙经理", phone: "137****4452", status: "启用", materials: "喷吹无烟煤" },
+    { code: "S-004", name: "永锋集团（俄煤）", type: "进口", contact: "陈经理", phone: "136****7810", status: "启用", materials: "喷吹烟煤" },
+    { code: "S-005", name: "安阳恒祥能源", type: "民营", contact: "刘经理", phone: "135****6621", status: "启用", materials: "瘦煤" },
+    { code: "S-006", name: "山西潞安环保", type: "国有大型", contact: "李经理", phone: "133****9088", status: "启用", materials: "气煤" },
+    { code: "S-007", name: "本厂焦化厂", type: "内部单位", contact: "周调度", phone: "8001", status: "启用", materials: "焦炭" }
+  ],
+
+  customers: [
+    { code: "C-001", name: "华东钢贸有限公司", type: "贸易商", contact: "周经理", phone: "138****3120", status: "启用" },
+    { code: "C-002", name: "本厂炼铁厂", type: "内部单位", contact: "高炉调度", phone: "8002", status: "启用" },
+    { code: "C-003", name: "华中焦化有限公司", type: "焦化厂", contact: "郑经理", phone: "139****7765", status: "启用" },
+    { code: "C-004", name: "鑫源建材有限公司", type: "建材", contact: "何经理", phone: "137****2201", status: "启用" }
+  ],
+
+  warehouses: [
+    { code: "WH-A", name: "燃料一库", location: "厂区北侧", capacity: 12000, stock: 4700, manager: "李静", status: "启用" },
+    { code: "WH-B", name: "燃料二库", location: "厂区东侧", capacity: 8000, stock: 600, manager: "王强", status: "启用" },
+    { code: "WH-C", name: "喷吹煤仓", location: "高炉区域", capacity: 5000, stock: 260, manager: "赵磊", status: "启用" }
+  ],
+
+  contracts: [
+    { code: "HT-2026-001", supplier: "冀中能源峰峰", material: "主焦煤", price: 1580, tax: 13, start: "2026-01-01", end: "2026-12-31", status: "有效" },
+    { code: "HT-2026-002", supplier: "武安市天尔工贸", material: "肥煤", price: 1420, tax: 13, start: "2026-03-01", end: "2027-02-28", status: "有效" },
+    { code: "HT-2026-003", supplier: "山东凯嘉能源", material: "喷吹无烟煤", price: 1180, tax: 13, start: "2026-01-01", end: "2026-12-31", status: "有效" },
+    { code: "HT-2026-004", supplier: "永锋集团（俄煤）", material: "喷吹烟煤", price: 860, tax: 13, start: "2026-06-01", end: "2027-05-31", status: "有效" }
+  ],
+
+  purchaseOrders: [
+    { id: "PO-20261201-001", supplier: "冀中能源峰峰", material: "主焦煤", qty: 1200, received: 1200, price: 1580, tax: 13, date: "2026-12-01", delivery: "2026-12-01", warehouse: "燃料一库", status: "已完成" },
+    { id: "PO-20261203-002", supplier: "武安市天尔工贸", material: "肥煤", qty: 800, received: 800, price: 1420, tax: 13, date: "2026-12-03", delivery: "2026-12-03", warehouse: "燃料一库", status: "已完成" },
+    { id: "PO-20261205-003", supplier: "山东凯嘉能源", material: "喷吹无烟煤", qty: 1000, received: 1000, price: 1180, tax: 13, date: "2026-12-05", delivery: "2026-12-05", warehouse: "燃料一库", status: "已完成" },
+    { id: "PO-20261215-004", supplier: "永锋集团（俄煤）", material: "喷吹烟煤", qty: 600, received: 600, price: 860, tax: 13, date: "2026-12-15", delivery: "2026-12-15", warehouse: "喷吹煤仓", status: "已完成" },
+    { id: "PO-20261218-005", supplier: "山西潞安环保", material: "气煤", qty: 500, received: 0, price: 920, tax: 13, date: "2026-12-18", delivery: "2026-12-22", warehouse: "燃料一库", status: "执行中" },
+    { id: "PO-20261218-006", supplier: "安阳恒祥能源", material: "瘦煤", qty: 700, received: 0, price: 1360, tax: 13, date: "2026-12-18", delivery: "2026-12-21", warehouse: "燃料一库", status: "执行中" }
+  ],
+
+  inbound: [
+    { id: "IN-20261201-001", po: "PO-20261201-001", supplier: "冀中能源峰峰", material: "主焦煤", batch: "B-20261201-001", warehouse: "燃料一库", date: "2026-12-01", gross: 1240, tare: 40, net: 1200, quality: "合格", lab: "LAB-20261201-018", settlement: "正式", status: "已完成" },
+    { id: "IN-20261203-002", po: "PO-20261203-002", supplier: "武安市天尔工贸", material: "肥煤", batch: "B-20261203-002", warehouse: "燃料一库", date: "2026-12-03", gross: 835, tare: 35, net: 800, quality: "待检", lab: "LAB-20261203-021", settlement: "暂估", status: "已审核" },
+    { id: "IN-20261205-003", po: "PO-20261205-003", supplier: "山东凯嘉能源", material: "喷吹无烟煤", batch: "B-20261205-003", warehouse: "燃料一库", date: "2026-12-05", gross: 1045, tare: 45, net: 1000, quality: "合格", lab: "LAB-20261205-024", settlement: "正式", status: "已完成" },
+    { id: "IN-20261215-004", po: "PO-20261215-004", supplier: "永锋集团（俄煤）", material: "喷吹烟煤", batch: "B-20261215-004", warehouse: "喷吹煤仓", date: "2026-12-15", gross: 625, tare: 25, net: 600, quality: "不合格", lab: "LAB-20261215-031", settlement: "暂估", status: "已审核" },
+    { id: "IN-20261218-005", po: "PO-20261218-005", supplier: "山西潞安环保", material: "气煤", batch: "B-20261218-005", warehouse: "燃料一库", date: "2026-12-18", gross: 520, tare: 20, net: 500, quality: "待检", lab: "—", settlement: "暂估", status: "待审核" },
+    { id: "IN-20261218-006", po: "PO-20261218-006", supplier: "安阳恒祥能源", material: "瘦煤", batch: "B-20261218-006", warehouse: "燃料一库", date: "2026-12-18", gross: 730, tare: 30, net: 700, quality: "待检", lab: "—", settlement: "暂估", status: "待审核" }
+  ],
+
+  salesOrders: [
+    { id: "SO-20261210-001", customer: "华东钢贸有限公司", material: "主焦煤", qty: 300, shipped: 300, price: 1750, tax: 13, date: "2026-12-10", delivery: "2026-12-12", warehouse: "燃料一库", status: "已完成" },
+    { id: "SO-20261212-002", customer: "本厂炼铁厂", material: "喷吹无烟煤", qty: 500, shipped: 200, price: 1320, tax: 13, date: "2026-12-12", delivery: "2026-12-20", warehouse: "燃料一库", status: "部分出库" },
+    { id: "SO-20261216-003", customer: "华中焦化有限公司", material: "瘦煤", qty: 250, shipped: 250, price: 1500, tax: 13, date: "2026-12-16", delivery: "2026-12-18", warehouse: "燃料一库", status: "已完成" },
+    { id: "SO-20261218-004", customer: "鑫源建材有限公司", material: "焦炭", qty: 100, shipped: 0, price: 1980, tax: 13, date: "2026-12-18", delivery: "2026-12-24", warehouse: "燃料二库", status: "待审核" }
+  ],
+
+  outbound: [
+    { id: "OUT-20261211-001", so: "SO-20261210-001", customer: "华东钢贸有限公司", material: "主焦煤", batch: "B-20261201-001", warehouse: "燃料一库", date: "2026-12-11", qty: 300, price: 1750, type: "销售出库", status: "已完成" },
+    { id: "OUT-20261213-002", so: "SO-20261212-002", customer: "本厂炼铁厂", material: "喷吹无烟煤", batch: "B-20261205-003", warehouse: "燃料一库", date: "2026-12-13", qty: 200, price: 1320, type: "销售出库", status: "已完成" },
+    { id: "OUT-20261217-003", so: "TR-20261217-001", customer: "燃料二库", material: "喷吹无烟煤", batch: "B-20261205-003", warehouse: "燃料一库", date: "2026-12-17", qty: 100, price: 0, type: "调拨出库", status: "已审核" },
+    { id: "OUT-20261218-004", so: "SO-20261216-003", customer: "华中焦化有限公司", material: "瘦煤", batch: "B-20261128-006", warehouse: "燃料一库", date: "2026-12-18", qty: 250, price: 1500, type: "销售出库", status: "已完成" }
+  ],
+
+  batches: [
+    { id: "B-20261201-001", material: "主焦煤", supplier: "冀中能源峰峰", warehouse: "燃料一库", location: "A-01", arrival: "2026-12-01", vehicle: "冀A·F2186", inbound: "IN-20261201-001", lab: "LAB-20261201-018", quality: "合格", qty: 1200, out: 300, frozen: 0, available: 900, age: 17, status: "正常" },
+    { id: "B-20261203-002", material: "肥煤", supplier: "武安市天尔工贸", warehouse: "燃料一库", location: "A-03", arrival: "2026-12-03", vehicle: "冀D·K7712", inbound: "IN-20261203-002", lab: "LAB-20261203-021", quality: "待检", qty: 800, out: 0, frozen: 200, available: 600, age: 15, status: "冻结" },
+    { id: "B-20261205-003", material: "喷吹无烟煤", supplier: "山东凯嘉能源", warehouse: "燃料一库", location: "B-02", arrival: "2026-12-05", vehicle: "鲁A·M9031", inbound: "IN-20261205-003", lab: "LAB-20261205-024", quality: "合格", qty: 1500, out: 300, frozen: 0, available: 1200, age: 13, status: "正常" },
+    { id: "B-20261215-004", material: "喷吹烟煤", supplier: "永锋集团（俄煤）", warehouse: "喷吹煤仓", location: "P-01", arrival: "2026-12-15", vehicle: "鲁B·T5520", inbound: "IN-20261215-004", lab: "LAB-20261215-031", quality: "不合格", qty: 600, out: 0, frozen: 600, available: 0, age: 3, status: "冻结" },
+    { id: "B-20261128-006", material: "瘦煤", supplier: "安阳恒祥能源", warehouse: "燃料一库", location: "A-05", arrival: "2026-11-28", vehicle: "豫E·A6618", inbound: "OPEN-20261130-006", lab: "LAB-20261128-012", quality: "合格", qty: 700, out: 250, frozen: 0, available: 450, age: 20, status: "正常" },
+    { id: "B-20261212-005", material: "气煤", supplier: "山西潞安环保", warehouse: "燃料一库", location: "C-01", arrival: "2026-12-12", vehicle: "晋D·L2098", inbound: "IN-20261212-005", lab: "LAB-20261212-029", quality: "合格", qty: 500, out: 0, frozen: 0, available: 500, age: 6, status: "正常" },
+    { id: "TR-20261214-001", material: "焦炭", supplier: "本厂焦化厂", warehouse: "燃料二库", location: "D-02", arrival: "2026-12-14", vehicle: "厂内转运", inbound: "TR-20261214-001", lab: "LAB-20261214-030", quality: "合格", qty: 260, out: 0, frozen: 0, available: 260, age: 4, status: "正常" }
+  ],
+
+  flows: [
+    { id: "F-20261201-001", date: "2026-12-01", time: "09:12", doc: "IN-20261201-001", type: "采购入库", material: "主焦煤", batch: "B-20261201-001", direction: "入", qty: 1200, balance: 1200, warehouse: "燃料一库", operator: "王强", approver: "李静", reversed: false },
+    { id: "F-20261203-002", date: "2026-12-03", time: "10:05", doc: "IN-20261203-002", type: "采购入库", material: "肥煤", batch: "B-20261203-002", direction: "入", qty: 800, balance: 800, warehouse: "燃料一库", operator: "王强", approver: "李静", reversed: false },
+    { id: "F-20261205-003", date: "2026-12-05", time: "14:18", doc: "IN-20261205-003", type: "采购入库", material: "喷吹无烟煤", batch: "B-20261205-003", direction: "入", qty: 1000, balance: 1500, warehouse: "燃料一库", operator: "王强", approver: "李静", reversed: false },
+    { id: "F-20261211-004", date: "2026-12-11", time: "08:42", doc: "OUT-20261211-001", type: "销售出库", material: "主焦煤", batch: "B-20261201-001", direction: "出", qty: 300, balance: 900, warehouse: "燃料一库", operator: "赵磊", approver: "李静", reversed: false },
+    { id: "F-20261213-005", date: "2026-12-13", time: "11:26", doc: "OUT-20261213-002", type: "销售出库", material: "喷吹无烟煤", batch: "B-20261205-003", direction: "出", qty: 200, balance: 1300, warehouse: "燃料一库", operator: "赵磊", approver: "李静", reversed: false },
+    { id: "F-20261214-006", date: "2026-12-14", time: "16:02", doc: "TR-20261214-001", type: "内部调拨", material: "焦炭", batch: "TR-20261214-001", direction: "入", qty: 260, balance: 260, warehouse: "燃料二库", operator: "周调度", approver: "李静", reversed: false },
+    { id: "F-20261215-007", date: "2026-12-15", time: "09:36", doc: "IN-20261215-004", type: "采购入库", material: "喷吹烟煤", batch: "B-20261215-004", direction: "入", qty: 600, balance: 600, warehouse: "喷吹煤仓", operator: "王强", approver: "李静", reversed: false },
+    { id: "F-20261217-008", date: "2026-12-17", time: "15:44", doc: "OUT-20261217-003", type: "调拨出库", material: "喷吹无烟煤", batch: "B-20261205-003", direction: "出", qty: 100, balance: 1200, warehouse: "燃料一库", operator: "赵磊", approver: "李静", reversed: false },
+    { id: "F-20261218-009", date: "2026-12-18", time: "08:20", doc: "OUT-20261218-004", type: "销售出库", material: "瘦煤", batch: "B-20261128-006", direction: "出", qty: 250, balance: 450, warehouse: "燃料一库", operator: "赵磊", approver: "李静", reversed: false }
+  ],
+
+  inventorySummary: { opening: 1960, inbound: 3600, outbound: 850, adjust: 0, closing: 4710, frozen: 800, available: 3910 },
+
+  counts: [
+    {
+      id: "COUNT-20261218-001",
+      warehouse: "燃料一库",
+      scope: "主焦煤 / 肥煤 / 瘦煤 / 喷吹无烟煤",
+      date: "2026-12-18",
+      owner: "李静",
+      status: "盘点中",
+      frozen: true,
+      lines: [
+        { batch: "B-20261201-001", material: "主焦煤", location: "A-01", book: 900, actual: 898, reason: "计量误差", note: "地磅复磅差异 0.2%" },
+        { batch: "B-20261203-002", material: "肥煤", location: "A-03", book: 800, actual: 800, reason: "", note: "待检批次，数量一致" },
+        { batch: "B-20261205-003", material: "喷吹无烟煤", location: "B-02", book: 1200, actual: 1200, reason: "", note: "账实一致" },
+        { batch: "B-20261128-006", material: "瘦煤", location: "A-05", book: 450, actual: 451, reason: "收发错漏", note: "补录 1 吨" }
+      ]
+    }
+  ],
+
+  adjustments: [
+    { id: "ADJ-20261218-001", type: "盘亏", source: "COUNT-20261218-001", warehouse: "燃料一库", material: "主焦煤", batch: "B-20261201-001", qty: -2, reason: "计量误差", date: "2026-12-18", status: "待审核", owner: "李静" },
+    { id: "ADJ-20261218-002", type: "盘盈", source: "COUNT-20261218-001", warehouse: "燃料一库", material: "瘦煤", batch: "B-20261128-006", qty: 1, reason: "收发错漏", date: "2026-12-18", status: "待审核", owner: "李静" }
+  ],
+
+  transfers: [
+    { id: "TR-20261217-001", from: "燃料一库", to: "燃料二库", material: "喷吹无烟煤", batch: "B-20261205-003", qty: 100, date: "2026-12-17", status: "已审核", owner: "赵磊" }
+  ],
+
+  monthClose: {
+    period: "2026-12",
+    status: "开放",
+    lastCheck: "2026-12-18 09:42",
+    lockedAt: "—",
+    checks: [
+      { key: "unapproved", label: "未审核单据", count: 5, status: "fail", detail: "IN-20261218-005/006、SO-20261218-004、ADJ-20261218-001/002" },
+      { key: "pendingLab", label: "待检批次", count: 1, status: "fail", detail: "B-20261203-002 肥煤，待化验审核" },
+      { key: "negative", label: "负库存", count: 0, status: "pass", detail: "未发现负结存" },
+      { key: "ledgerDiff", label: "台账/流水差异", count: 0, status: "pass", detail: "重算差异为 0" },
+      { key: "countOpen", label: "盘点未闭环", count: 1, status: "fail", detail: "COUNT-20261218-001 盘点中" },
+      { key: "unposted", label: "未记账流水", count: 0, status: "pass", detail: "全部流水已记账" }
+    ]
+  },
+
+  audit: [
+    { id: "A-001", time: "2026-12-18 09:42", doc: "COUNT-20261218-001", action: "创建盘点", operator: "李静", field: "status", before: "—", after: "盘点中", reason: "月度抽盘" },
+    { id: "A-002", time: "2026-12-18 09:38", doc: "ADJ-20261218-002", action: "创建调整单", operator: "李静", field: "qty", before: "—", after: "+1 吨", reason: "盘盈待审批" },
+    { id: "A-003", time: "2026-12-18 09:36", doc: "ADJ-20261218-001", action: "创建调整单", operator: "李静", field: "qty", before: "—", after: "-2 吨", reason: "盘亏待审批" },
+    { id: "A-004", time: "2026-12-18 08:20", doc: "OUT-20261218-004", action: "审核出库", operator: "李静", field: "status", before: "待审核", after: "已完成", reason: "瘦煤 250 吨，批次 B-20261128-006" },
+    { id: "A-005", time: "2026-12-18 08:12", doc: "IN-20261218-006", action: "创建入库", operator: "王强", field: "status", before: "—", after: "待审核", reason: "瘦煤 700 吨，待化验" },
+    { id: "A-006", time: "2026-12-18 08:04", doc: "IN-20261218-005", action: "创建入库", operator: "王强", field: "status", before: "—", after: "待审核", reason: "气煤 500 吨，待化验" },
+    { id: "A-007", time: "2026-12-17 15:44", doc: "OUT-20261217-003", action: "审核调拨", operator: "李静", field: "status", before: "待审核", after: "已审核", reason: "燃料一库 → 燃料二库，100 吨" },
+    { id: "A-008", time: "2026-12-15 10:18", doc: "IN-20261215-004", action: "化验关联", operator: "陈化验", field: "quality", before: "待检", after: "不合格", reason: "硫分 0.72%，超合同上限" },
+    { id: "A-009", time: "2026-12-13 11:26", doc: "OUT-20261213-002", action: "审核出库", operator: "李静", field: "status", before: "待审核", after: "已完成", reason: "喷吹无烟煤 200 吨" },
+    { id: "A-010", time: "2026-12-03 09:10", doc: "IN-20261203-002", action: "审核入库", operator: "李静", field: "status", before: "待审核", after: "已审核", reason: "肥煤 800 吨，批次待检" }
+  ],
+
+  timelines: {
+    "IN-20261203-002": [
+      { time: "2026-12-03 08:12", title: "创建入库单", desc: "王强 根据 PO-20261203-002 创建", meta: "状态：草稿 → 待审核", tone: "done" },
+      { time: "2026-12-03 08:30", title: "提交审核", desc: "计量完成：毛重 835t / 皮重 35t / 净重 800t", meta: "批次 B-20261203-002 预生成", tone: "done" },
+      { time: "2026-12-03 09:10", title: "审核通过并记账", desc: "李静 审核，库存流水 +800t", meta: "状态：待审核 → 已审核", tone: "done" },
+      { time: "2026-12-03 10:05", title: "化验单关联，批次转待检", desc: "LAB-20261203-021；冻结 200t 可用量", meta: "质量状态：待检", tone: "warn" },
+      { time: "2026-12-18 09:42", title: "仍待化验审核", desc: "已超过 15 天，月结检查标记为异常", meta: "待处理", tone: "danger" }
+    ],
+    "COUNT-20261218-001": [
+      { time: "2026-12-18 09:42", title: "创建盘点单", desc: "李静 创建燃料一库月度抽盘", meta: "状态：盘点中", tone: "done" },
+      { time: "2026-12-18 09:43", title: "冻结库存", desc: "主焦煤 / 肥煤 / 瘦煤 / 喷吹无烟煤", meta: "冻结期间出入库需审批", tone: "warn" },
+      { time: "2026-12-18 09:58", title: "实盘录入", desc: "主焦煤 -2t，瘦煤 +1t，其余一致", meta: "差异合计 -1t", tone: "warn" }
+    ],
+    "ADJ-20261218-001": [
+      { time: "2026-12-18 09:36", title: "由盘点差异生成", desc: "主焦煤 -2t，原因：计量误差", meta: "状态：待审核", tone: "warn" },
+      { time: "2026-12-18 09:42", title: "等待财务审批", desc: "审批后生成库存调整流水", meta: "依赖 C15 / C17", tone: "warn" }
+    ]
+  }
+};
+
+/* 业务口径：界面标注与点击说明 */
+window.CALIBERS = {
+  C01: { title: "计量方式与复磅", value: "厂内地磅，毛重-皮重，磅单必传；两次称重差 >0.3% 复磅。", note: "采购入库、销售出库共用；磅单号唯一。" },
+  C02: { title: "水分扣重", value: "收到基全水，超水扣重、低于基准不增重；库存数量不扣重。", note: "结算重量 = 净重 × (1 - 实际 Mt)/(1 - 合同基准 Mt)，仅实际 Mt > 基准时扣重。" },
+  C03: { title: "库存数量口径", value: "库存按实物净重（湿基）记账；质量档案记录干基，配煤时换算。", note: "库存数量不随化验结果变动。" },
+  C04: { title: "计量单位与精度", value: "吨 3 位、单价 2 位、金额 2 位、百分比 2 位；中间换算保留 6 位。", note: "禁止单位混用。" },
+  C05: { title: "计量差异处理", value: "厂内地磅为准，超 0.3% 复磅，差异审批；未处理不结算。", note: "差异单需采购/销售、库管、财务审批。" },
+  C06: { title: "多车/多批次", value: "主批次 + 子批次：主批次对应采购批次，子批次对应车次/磅单。", note: "化验按子批；库存可按主批次汇总。" },
+  C07: { title: "价格口径", value: "价税分离，录入含税价 + 税率；成本与性价比用不含税价。", note: "采购/销售单据展示含税价。" },
+  C08: { title: "到厂价构成", value: "煤价 + 运费 + 杂费 + 其他分项；支持一票制快速录入。", note: "分项用于成本与性价比分析。" },
+  C09: { title: "质量加减价", value: "合同配置 Ad、St,d、Vdaf、Qnet,ar、Mt 的区间/线性/阶梯加减价。", note: "合同版本化；超拒收线转退货/索赔。" },
+  C10: { title: "结算时点", value: "入库暂估 → 化验审核 → 正式结算；库存记账不等待化验。", note: "结算金额可调，差异在结算单留痕。" },
+  C11: { title: "结算重量与库存关系", value: "结算重量不回写库存；库存数量 = 计量净重。", note: "结算重量只影响金额。" },
+  C12: { title: "退货/折让/索赔", value: "红字入库/退货单 + 结算调整；必须关联原批次与化验单。", note: "库存与金额同时冲减，需审批。" },
+  C13: { title: "盘点周期", value: "月度抽盘 + 季度全盘 + 年度全面盘点。", note: "关键煤种/仓库月度抽盘。" },
+  C14: { title: "盘点冻结范围", value: "按仓库/物料冻结出入库；紧急出入库需审批。", note: "冻结期间账面数快照不变。" },
+  C15: { title: "盘点差异容差", value: "数量差异率 ≤0.5% 且金额 ≤5000 元，库管 + 主管审批；超阈值升级财务/管理层。", note: "阈值可按煤种配置；盘盈盘亏同等对待。" },
+  C16: { title: "差异原因", value: "固定字典 + 必填备注：计量误差、水分变化、自然损耗、收发错漏、被盗、其他。", note: "超阈值备注必填。" },
+  C17: { title: "差异处理", value: "调整单计入当期；跨期只允许下期调整；禁止直接改台账。", note: "审批后生成调整单。" },
+  C18: { title: "负库存", value: "禁止任何负库存；例外审批并标记“待处理”。", note: "审核时阻断负结存。" },
+  C19: { title: "可用库存", value: "可用 = 结存 - 冻结（待检/盘点/已分配）。", note: "冻结类型可配置，可用量实时计算。" },
+  C20: { title: "月结/锁账", value: "自然月最后一日；锁账后禁止补单，只能下期调整；反结账双人审批。", note: "锁账前执行检查。" },
+  C21: { title: "跨期单据", value: "库存按审核日期记账；报表可切换业务日期/审核日期；跨期备注必填。", note: "跨期只允许下期调整。" },
+  C22: { title: "期初建账", value: "上线前全面盘点，按仓库/物料/批次建账；财务、库管、管理层签字。", note: "差异台账留存。" },
+  C23: { title: "批次号规则", value: "物料 + 供应商 + 到货日期 + 流水；系统生成、唯一、不可改。", note: "子批次追加 -01、-02。" },
+  C24: { title: "批次与化验单关系", value: "主批次 + 子批次，按子批化验；未审核化验标记“待检”。", note: "主批次用于库存，子批次用于化验/追溯。" },
+  C25: { title: "出库批次策略", value: "FIFO 默认，允许指定批次；指定批次需权限。", note: "配煤方案可锁定批次（S2）。" },
+  C26: { title: "单据编号规则", value: "类型 + 日期 + 流水，如 IN-20261218-0001；系统生成、唯一索引。", note: "禁止前端生成。" },
+  C27: { title: "审批与反审核", value: "按单据类型 + 金额/数量分级审批；反审核必须无下游、无流水、未结账。", note: "审批阈值按公司制度另行确认。" },
+  C28: { title: "调拨方式", value: "S1 采用一步式：源仓出、目标仓入同时生效。", note: "两步式（在途）放 P1/S4。" },
+  C29: { title: "配煤场景与指标", value: "高炉喷吹 + 焦化配煤；S1 只存批次质量状态与化验单关联，不计算配煤。", note: "S2 分场景配置。" },
+  C30: { title: "约束基准", value: "硫/灰/挥发分按干基或空干基，热值按收到基；每个指标记录基准并统一换算。", note: "S2 化验与配煤使用。" },
+  C31: { title: "硬约束阈值", value: "按场景/炉况配置；当前原型 S≤0.65、A≤12、V 8–28、Q≥24.05 仅作示例。", note: "不作为最终工艺标准。" },
+  C32: { title: "鲁棒策略", value: "p90 / mean±σ 默认，k 值与分位数可配置；结果记录模型版本。", note: "S2 配煤使用。" },
+  C33: { title: "配比与库存约束", value: "单煤 ≤60% 且 ≤ 可用库存；可选池 = 结存 - 冻结。", note: "在途是否计入待确认。" },
+  C34: { title: "目标与无解", value: "成本 + 质量 + 碳多目标；无解时提示冲突约束，不返回伪可行方案。", note: "权重可配置，方案需审批。" },
+  C35: { title: "角色与数据范围", value: "角色 + 仓库数据范围；价格/成本字段单独授权。", note: "库管/销售默认不可见成本；审计全局只读。" },
+  C36: { title: "时间口径", value: "库存按审核日期记账；报表支持业务日期/审核日期切换；月结按会计期间。", note: "跨期备注必填。" },
+  C37: { title: "舍入规则", value: "数量 3 位、单价 2 位、金额 2 位、百分比 2 位，四舍五入。", note: "尾差计入最后一行/结算单。" },
+  C38: { title: "附件与影像", value: "入库/出库必须上传磅单，化验单必须关联；PDF/JPG/PNG。", note: "与单据、批次关联。" },
+  C39: { title: "数据保留与归档", value: "永久在线 + 冷归档，至少满足财务/审计要求。", note: "归档后只读可查。" }
+};
+
+  </script>
+  <script>
+/* ==== app-core.js ==== */
+/* ============================================================
+   app-core.js — shell, router, helpers, overlays
+   ============================================================ */
+(function () {
+  const DB = window.DB;
+  const CALIBERS = window.CALIBERS;
+  function readDepsPref() {
+    try { return localStorage.getItem("s1-deps"); } catch (e) { return null; }
+  }
+
+  const App = window.App = {
+    DB,
+    CALIBERS,
+    state: {
+      route: "",
+      tab: { master: "materials", adjust: "adjust" },
+      filters: {},
+      page: {},
+      sort: {},
+      modal: null,
+      drawer: null,
+      deps: readDepsPref() !== "off",
+      countDraft: null,
+      monthResolved: false,
+      timelineDoc: "IN-20261203-002"
+    },
+    views: {},
+    drawerRenderers: {}
+  };
+
+  App.routeMeta = {
+    master: { title: "主数据管理", code: "P01", group: "基础数据" },
+    "purchase-orders": { title: "采购订单", code: "P02", group: "采购" },
+    "purchase-inbound": { title: "采购入库", code: "P03", group: "采购" },
+    "sales-orders": { title: "销售订单", code: "P04", group: "销售" },
+    "sales-outbound": { title: "销售出库", code: "P05", group: "销售" },
+    "inventory-ledger": { title: "库存台账", code: "P06", group: "库存" },
+    "inventory-flows": { title: "库存流水", code: "P07", group: "库存" },
+    "inventory-batches": { title: "批次库存", code: "P08", group: "库存" },
+    "inventory-counts": { title: "盘点作业", code: "P09", group: "库存" },
+    "inventory-adjustments": { title: "调整 / 调拨", code: "P10", group: "库存" },
+    "inventory-close": { title: "月结锁账", code: "P11", group: "关账" },
+    "audit-timeline": { title: "状态时间线", code: "P12", group: "审计" }
+  };
+
+  App.routeMap = {
+    "master": "master",
+    "purchase/orders": "purchase-orders",
+    "purchase/inbound": "purchase-inbound",
+    "sales/orders": "sales-orders",
+    "sales/outbound": "sales-outbound",
+    "inventory/ledger": "inventory-ledger",
+    "inventory/flows": "inventory-flows",
+    "inventory/batches": "inventory-batches",
+    "inventory/counts": "inventory-counts",
+    "inventory/adjustments": "inventory-adjustments",
+    "inventory/close": "inventory-close",
+    "audit/timeline": "audit-timeline"
+  };
+
+  App.currentKey = function () {
+    const raw = (location.hash || "#/inventory/ledger").replace(/^#\//, "");
+    return App.routeMap[raw] || "inventory-ledger";
+  };
+
+  App.esc = function (value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  };
+
+  App.fmt = function (value, digits) {
+    const n = Number(value);
+    if (!isFinite(n)) return "—";
+    return n.toLocaleString("zh-CN", {
+      minimumFractionDigits: digits == null ? 0 : digits,
+      maximumFractionDigits: digits == null ? 3 : digits
+    });
+  };
+
+  App.money = function (value) {
+    return "¥" + App.fmt(value, 0);
+  };
+
+  App.statusClass = function (text) {
+    const map = {
+      "已完成": "success", "已审核": "approved", "待审核": "pending",
+      "盘点中": "processing", "部分出库": "warning", "执行中": "info",
+      "已锁账": "locked", "开放": "open", "冻结": "warning", "正常": "success",
+      "盘亏": "danger", "盘盈": "success", "启用": "success", "有效": "success",
+      "不合格": "danger", "待检": "warning", "合格": "success",
+      "草稿": "draft", "已作废": "neutral", "已冲销": "neutral"
+    };
+    return map[text] || "neutral";
+  };
+
+  App.chip = function (text, extra) {
+    return '<span class="status ' + (extra || App.statusClass(text)) + '">' + App.esc(text) + "</span>";
+  };
+
+  App.qualityTag = function (text) {
+    const cls = text === "合格" ? "good" : text === "不合格" ? "bad" : "wait";
+    return '<span class="tag ' + cls + '">' + App.esc(text) + "</span>";
+  };
+
+  App.dep = function (code) {
+    return '<button class="dep" data-dep="' + code + '" title="查看口径 ' + code + '">' + code + "</button>";
+  };
+
+  App.deps = function (codes, label) {
+    return '<div class="dep-row"><span class="dep-row-label">' + (label || "依赖口径") + "</span>" +
+      codes.map(function (c) { return App.dep(c); }).join("") + "</div>";
+  };
+
+  App.filterVal = function (key, name) {
+    const f = App.state.filters[key] || {};
+    return App.esc(f[name] || "");
+  };
+
+  App.pageData = function (key, rows) {
+    const page = App.state.page[key] || 1;
+    const size = 5;
+    const pages = Math.max(1, Math.ceil(rows.length / size));
+    const current = Math.min(page, pages);
+    return { rows: rows.slice((current - 1) * size, current * size), total: rows.length, page: current, pages: pages, size: size };
+  };
+
+  App.pager = function (key, total, pages, page) {
+    const prev = Math.max(1, page - 1);
+    const next = Math.min(pages, page + 1);
+    return '<div class="table-tools"><span class="count">共 ' + total + ' 条 · 每页 5 条</span><span class="spacer"></span>' +
+      '<button class="btn xs" data-action="page" data-page-key="' + key + '" data-page="' + prev + '" ' + (page <= 1 ? "disabled" : "") + '>上一页</button>' +
+      '<span class="count">' + page + " / " + pages + "</span>" +
+      '<button class="btn xs" data-action="page" data-page-key="' + key + '" data-page="' + next + '" ' + (page >= pages ? "disabled" : "") + '>下一页</button></div>';
+  };
+
+  App.pageHead = function (opt) {
+    return '<div class="page-head"><div class="page-head-main">' +
+      '<div class="eyebrow">' + App.esc(opt.group || "") + " / " + App.esc(opt.code || "") + "</div>" +
+      '<h1 class="page-title">' + App.esc(opt.title) + "</h1>" +
+      '<p class="page-sub">' + opt.sub + "</p>" +
+      (opt.deps && opt.deps.length ? App.deps(opt.deps) : "") +
+      '</div><div class="page-actions">' + (opt.actions || "") + "</div></div>";
+  };
+
+  App.kpi = function (label, value, note, tone, bar) {
+    return '<div class="kpi ' + (tone || "") + '"><div class="kpi-label">' + label + '</div><div class="kpi-value">' + value + "</div>" +
+      (note ? '<div class="kpi-note">' + note + "</div>" : "") +
+      (bar != null ? '<div class="kpi-bar"><i style="width:' + Math.max(2, Math.min(100, bar)) + '%"></i></div>' : "") + "</div>";
+  };
+
+  App.progress = function (value, total, tone) {
+    const pct = total ? Math.round(value / total * 100) : 0;
+    return '<div class="progress ' + (tone || "") + '"><div class="progress-track"><i style="width:' + Math.min(100, pct) + '%"></i></div><span>' + pct + "%</span></div>";
+  };
+
+  App.empty = function (colspan, text, small) {
+    return '<tr><td colspan="' + colspan + '"><div class="empty-state"><svg class="icon"><use href="#i-search"></use></svg><p>' +
+      (text || "没有匹配的数据") + "</p>" + (small ? "<small>" + small + "</small>" : "") + "</div></td></tr>";
+  };
+
+  App.tabs = function (group, items) {
+    const active = App.state.tab[group];
+    return '<div class="tabs">' + items.map(function (it) {
+      return '<button class="tab ' + (it.key === active ? "active" : "") + '" data-action="tab" data-tab-group="' + group + '" data-tab="' + it.key + '">' +
+        it.label + (it.count != null ? '<span class="count">' + it.count + "</span>" : "") + "</button>";
+    }).join("") + "</div>";
+  };
+
+  App.filterBar = function (key, fields, extra) {
+    return '<form class="toolbar" data-filter-form="' + key + '" onsubmit="return false">' +
+      fields.map(function (f) {
+        if (f.type === "select") {
+          return '<div class="field"><label>' + f.label + '</label><select class="select" data-filter="' + f.name + '">' +
+            (f.options || []).map(function (o) {
+              return '<option value="' + App.esc(o.value) + '" ' + (App.filterVal(key, f.name) === String(o.value) ? "selected" : "") + ">" + App.esc(o.label) + "</option>";
+            }).join("") + "</select></div>";
+        }
+        return '<div class="field"><label>' + f.label + '</label><input class="input" data-filter="' + f.name + '" value="' + App.filterVal(key, f.name) + '" placeholder="' + (f.placeholder || "输入关键词") + '"></div>';
+      }).join("") +
+      '<button class="btn secondary" type="button" data-action="apply-filter" data-key="' + key + '"><svg class="icon"><use href="#i-filter"></use></svg>查询</button>' +
+      '<button class="btn ghost" type="button" data-action="reset-filter" data-key="' + key + '">重置</button>' +
+      (extra || "") + "</form>";
+  };
+
+  App.modalRoot = function () { return document.getElementById("modal-root"); };
+  App.appRoot = function () { return document.getElementById("app"); };
+
+  App.renderRoute = function () {
+    const key = App.currentKey();
+    App.state.route = key;
+    const meta = App.routeMeta[key] || App.routeMeta["inventory-ledger"];
+    document.querySelectorAll(".nav-item").forEach(function (a) {
+      a.classList.toggle("active", a.dataset.nav === key);
+    });
+    const crumb = document.getElementById("breadcrumb-current");
+    if (crumb) crumb.textContent = meta.title;
+    document.title = meta.title + " · 钢燃料库存中枢";
+    const view = App.views[key] || App.views["inventory-ledger"];
+    App.appRoot().innerHTML = view ? view() : "<div class='empty-state'>页面加载中</div>";
+    document.body.classList.remove("nav-open");
+    document.body.classList.toggle("deps-off", !App.state.deps);
+    const toggle = document.getElementById("dep-toggle");
+    if (toggle) toggle.setAttribute("aria-pressed", String(App.state.deps));
+    App.closeSearch();
+  };
+
+  App.navigate = function (key) {
+    const entry = Object.keys(App.routeMap).find(function (k) { return App.routeMap[k] === key; });
+    const target = "#/" + (entry || "inventory/ledger");
+    if (location.hash === target) {
+      App.renderRoute();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      location.hash = target;
+    }
+  };
+
+  App.rerender = function () {
+    App.renderRoute();
+  };
+
+  App.toast = function (text, tone) {
+    const root = document.getElementById("toast-root");
+    const el = document.createElement("div");
+    el.className = "toast " + (tone || "");
+    const icon = tone === "danger" ? "i-alert" : tone === "warning" ? "i-alert" : "i-check";
+    el.innerHTML = '<svg class="icon"><use href="#' + icon + '"></use></svg><span>' + App.esc(text) + "</span>";
+    root.appendChild(el);
+    setTimeout(function () {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(6px)";
+      setTimeout(function () { el.remove(); }, 180);
+    }, 3200);
+  };
+
+  App.openModal = function (cfg) {
+    App.state.modal = cfg;
+    const root = App.modalRoot();
+    root.innerHTML = '<div class="modal-backdrop" data-action="close-modal"><div class="modal ' + (cfg.wide ? "wide" : "") + ' ' + (cfg.className || "") + '" role="dialog" aria-modal="true">' +
+      '<div class="modal-head"><div class="modal-head-main"><div class="modal-title">' + cfg.title + "</div>" +
+      (cfg.sub ? '<div class="modal-sub">' + cfg.sub + "</div>" : "") + '</div><button class="icon-btn" data-action="close-modal" aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button></div>' +
+      '<div class="modal-body">' + cfg.body + "</div>" +
+      (cfg.foot ? '<div class="modal-foot">' + cfg.foot + "</div>" : "") + "</div></div>";
+  };
+
+  App.closeModal = function () {
+    App.state.modal = null;
+    App.modalRoot().innerHTML = "";
+  };
+
+  App.openDrawer = function (type, id) {
+    const renderer = App.drawerRenderers[type];
+    if (!renderer) return;
+    App.state.drawer = { type: type, id: id };
+    const content = renderer(id);
+    const root = App.modalRoot();
+    root.innerHTML = '<div class="drawer-backdrop" data-action="close-drawer"><aside class="drawer" role="dialog" aria-modal="true">' +
+      content + "</aside></div>";
+  };
+
+  App.closeDrawer = function () {
+    App.state.drawer = null;
+    App.modalRoot().innerHTML = "";
+  };
+
+  App.openCaliber = function (code) {
+    const c = CALIBERS[code];
+    if (!c) return;
+    App.openModal({
+      title: "业务口径 · " + code,
+      sub: "按建议默认值呈现，最终以业务确认单签字为准",
+      className: "caliber-modal",
+      body: '<div class="caliber-title"><span class="caliber-code">' + code + '</span><strong>' + App.esc(c.title) + "</strong></div>" +
+        '<div class="caliber-value"><label>建议默认值</label>' + App.esc(c.value) + "</div>" +
+        '<div class="caliber-note">' + App.esc(c.note) + "</div>" +
+        '<div class="caliber-note" style="color:var(--ink-faint)">该口径在页面中以 <span class="dep">' + code + "</span> 标注；点击任意标注可再次查看。</div>",
+      foot: '<span class="spacer"></span><button class="btn primary" data-action="close-modal">知道了</button>'
+    });
+  };
+
+  App.openAbout = function () {
+    App.openModal({
+      title: "S1 账实一致 · 高保真原型",
+      sub: "基于《S1 库存账实一致与单据流程需求说明 v1.0》",
+      wide: true,
+      body: '<div class="detail-section"><h4>原型范围</h4><p class="page-sub">覆盖 12 个页面：主数据、采购订单/入库、销售订单/出库、库存台账/流水、批次库存、盘点、调整/调拨、月结、状态时间线。所有页面共享同一套示例数据。</p></div>' +
+        '<div class="detail-section"><h4>口径标注</h4><p class="page-sub">页面中的 <span class="dep">C02</span> 标记表示该字段/流程依赖《S1 业务口径确认单 v1.0》的待确认口径。当前按建议默认值呈现，点击标记可查看默认值与说明。</p></div>' +
+        '<div class="detail-section"><h4>演示提示</h4><p class="page-sub">可点击左侧导航浏览 12 个页面；点击表格行查看详情抽屉；页面右上角按钮可打开新建/审核/盘点/月结等交互。所有数据为演示数据，不连接后端。</p></div>',
+      foot: '<span class="spacer"></span><button class="btn primary" data-action="close-modal">开始浏览</button>'
+    });
+  };
+
+  App.globalSearch = function (q) {
+    const query = q.trim().toLowerCase();
+    const pop = document.getElementById("search-pop");
+    if (!pop) return;
+    if (!query) { pop.hidden = true; pop.innerHTML = ""; return; }
+    const hits = [];
+    DB.batches.forEach(function (b) {
+      if ((b.id + " " + b.material + " " + b.supplier).toLowerCase().includes(query)) {
+        hits.push({ route: "inventory-batches", id: b.id, title: b.id, sub: b.material + " · " + b.supplier, icon: "i-layers", type: "batch" });
+      }
+    });
+    DB.inbound.forEach(function (d) {
+      if ((d.id + " " + d.material + " " + d.supplier).toLowerCase().includes(query)) {
+        hits.push({ route: "purchase-inbound", id: d.id, title: d.id, sub: d.material + " · " + d.supplier, icon: "i-inbound", type: "inbound" });
+      }
+    });
+    DB.outbound.forEach(function (d) {
+      if ((d.id + " " + d.material + " " + d.customer).toLowerCase().includes(query)) {
+        hits.push({ route: "sales-outbound", id: d.id, title: d.id, sub: d.material + " · " + d.customer, icon: "i-outbound", type: "outbound" });
+      }
+    });
+    DB.purchaseOrders.forEach(function (d) {
+      if ((d.id + " " + d.material + " " + d.supplier).toLowerCase().includes(query)) {
+        hits.push({ route: "purchase-orders", id: d.id, title: d.id, sub: d.material + " · " + d.supplier, icon: "i-cart", type: "po" });
+      }
+    });
+    const list = hits.slice(0, 6);
+    pop.innerHTML = list.length ? list.map(function (h) {
+      return '<button class="search-hit" data-action="search-hit" data-route="' + h.route + '" data-id="' + h.id + '" data-type="' + h.type + '">' +
+        '<svg class="icon"><use href="#' + h.icon + '"></use></svg><span><strong>' + App.esc(h.title) + "</strong><small>" + App.esc(h.sub) + "</small></span></button>";
+    }).join("") : '<div class="search-empty">没有匹配的单号、批次或物料</div>';
+    pop.hidden = false;
+  };
+
+  App.closeSearch = function () {
+    const pop = document.getElementById("search-pop");
+    if (pop) { pop.hidden = true; pop.innerHTML = ""; }
+    const input = document.getElementById("global-search");
+    if (input) input.value = "";
+  };
+
+  App.handleAction = function (action, el) {
+    if (App.actions && App.actions[action]) {
+      App.actions[action](el);
+      return;
+    }
+  };
+
+  /* ---------- global events ---------- */
+  document.addEventListener("click", function (e) {
+    const dep = e.target.closest("[data-dep]");
+    if (dep) { e.preventDefault(); e.stopPropagation(); App.openCaliber(dep.dataset.dep); return; }
+
+    const actionEl = e.target.closest("[data-action]");
+    if (actionEl) {
+      const action = actionEl.dataset.action;
+      if ((actionEl.classList.contains("modal-backdrop") || actionEl.classList.contains("drawer-backdrop")) && e.target !== actionEl) {
+        return;
+      }
+      e.preventDefault();
+      App.handleAction(action, actionEl);
+      return;
+    }
+
+    const row = e.target.closest("[data-row]");
+    if (row && !e.target.closest("button, a, input, select, .dep")) {
+      App.openDrawer(row.dataset.rowType, row.dataset.rowId);
+    }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") {
+      if (App.state.modal) App.closeModal();
+      else if (App.state.drawer) App.closeDrawer();
+      else App.closeSearch();
+    }
+    if (e.key === "/" && !/input|textarea|select/i.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      const input = document.getElementById("global-search");
+      if (input) input.focus();
+    }
+  });
+
+  document.addEventListener("input", function (e) {
+    if (e.target.id === "global-search") App.globalSearch(e.target.value);
+    if (e.target.matches("[data-calc]") && App.actions && App.actions.recalcInbound) App.actions.recalcInbound();
+  });
+
+  window.addEventListener("hashchange", function () {
+    App.renderRoute();
+    App.appRoot().focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  document.addEventListener("DOMContentLoaded", function () {
+    if (!location.hash) location.hash = "#/inventory/ledger";
+    App.renderRoute();
+  });
+})();
+
+  </script>
+  <script>
+/* ==== views-a.js ==== */
+/* ============================================================
+   views-a.js — P01 主数据 / P02 采购订单 / P03 采购入库 / P04 销售订单
+   ============================================================ */
+(function () {
+  const App = window.App;
+  const DB = window.DB;
+
+  const supplierOptions = [{ value: "", label: "全部供应商" }].concat(DB.suppliers.map(function (s) { return { value: s.name, label: s.name }; }));
+  const materialOptions = [{ value: "", label: "全部物料" }].concat(DB.materials.map(function (m) { return { value: m.name, label: m.name }; }));
+
+  App.views.master = function () {
+    const tab = App.state.tab.master;
+    const kw = (App.state.filters.p01 && App.state.filters.p01.kw || "").toLowerCase();
+    const status = App.state.filters.p01 && App.state.filters.p01.status || "";
+    const tabs = [
+      { key: "materials", label: "物料 / 煤种", count: DB.materials.length },
+      { key: "suppliers", label: "供应商", count: DB.suppliers.length },
+      { key: "customers", label: "客户", count: DB.customers.length },
+      { key: "warehouses", label: "仓库 / 货位", count: DB.warehouses.length },
+      { key: "units", label: "计量单位", count: 3 },
+      { key: "contracts", label: "合同 / 价格", count: DB.contracts.length }
+    ];
+    let rows = [];
+    if (tab === "materials") {
+      rows = DB.materials.filter(function (m) {
+        return (!kw || (m.code + m.name + m.type).toLowerCase().includes(kw)) && (!status || m.status === status);
+      }).map(function (m) {
+        return "<tr><td class='mono strong'>" + m.code + "</td><td><strong>" + m.name + "</strong><span class='sub'>" + m.type + "</span></td>" +
+          "<td>" + m.spec + "</td><td>" + m.warehouse + "</td><td class='num'>" + App.fmt(m.stock) + "</td><td class='num'>" + App.fmt(m.available) + "</td>" +
+          "<td>" + App.chip(m.status) + "</td><td class='actions'><button class='row-action' data-action='open-master' data-tab='materials' data-id='" + m.code + "'>编辑</button></td></tr>";
+      }).join("");
+    } else if (tab === "suppliers") {
+      rows = DB.suppliers.filter(function (s) {
+        return (!kw || (s.code + s.name + s.materials).toLowerCase().includes(kw)) && (!status || s.status === status);
+      }).map(function (s) {
+        return "<tr><td class='mono strong'>" + s.code + "</td><td><strong>" + s.name + "</strong><span class='sub'>" + s.type + "</span></td>" +
+          "<td>" + s.contact + "</td><td class='mono'>" + s.phone + "</td><td>" + s.materials + "</td><td>" + App.chip(s.status) + "</td>" +
+          "<td class='actions'><button class='row-action' data-action='open-master' data-tab='suppliers' data-id='" + s.code + "'>编辑</button></td></tr>";
+      }).join("");
+    } else if (tab === "customers") {
+      rows = DB.customers.filter(function (c) { return !kw || (c.code + c.name).toLowerCase().includes(kw); }).map(function (c) {
+        return "<tr><td class='mono strong'>" + c.code + "</td><td><strong>" + c.name + "</strong><span class='sub'>" + c.type + "</span></td>" +
+          "<td>" + c.contact + "</td><td class='mono'>" + c.phone + "</td><td>" + App.chip(c.status) + "</td>" +
+          "<td class='actions'><button class='row-action' data-action='open-master' data-tab='customers' data-id='" + c.code + "'>编辑</button></td></tr>";
+      }).join("");
+    } else if (tab === "warehouses") {
+      rows = DB.warehouses.filter(function (w) { return !kw || (w.code + w.name + w.location).toLowerCase().includes(kw); }).map(function (w) {
+        const pct = Math.round(w.stock / w.capacity * 100);
+        return "<tr><td class='mono strong'>" + w.code + "</td><td><strong>" + w.name + "</strong></td><td>" + w.location + "</td>" +
+          "<td class='num'>" + App.fmt(w.capacity) + " t</td><td style='min-width:150px'>" + App.progress(w.stock, w.capacity) + "</td>" +
+          "<td>" + w.manager + "</td><td>" + App.chip(w.status) + "</td>" +
+          "<td class='actions'><button class='row-action' data-action='open-master' data-tab='warehouses' data-id='" + w.code + "'>编辑</button></td></tr>";
+      }).join("");
+    } else if (tab === "units") {
+      rows = [
+        ["吨", "t", "库存 / 计量基准单位", "1 t = 1,000 kg", "启用"],
+        ["千克", "kg", "辅助单位 / 化验样品", "1 kg = 0.001 t", "启用"],
+        ["百分比", "%", "质量指标 / 水分 / 灰分", "保留 2 位小数", "启用"]
+      ].map(function (u) {
+        return "<tr><td class='mono strong'>" + u[0] + "</td><td class='mono'>" + u[1] + "</td><td>" + u[2] + "</td><td class='mono'>" + u[3] + "</td><td>" + App.chip(u[4]) + "</td><td class='actions'><button class='row-action' data-action='open-master' data-tab='units' data-id='" + u[0] + "'>查看</button></td></tr>";
+      }).join("");
+    } else {
+      rows = DB.contracts.filter(function (c) { return !kw || (c.code + c.supplier + c.material).toLowerCase().includes(kw); }).map(function (c) {
+        return "<tr><td class='mono strong'>" + c.code + "</td><td>" + c.supplier + "</td><td>" + c.material + "</td>" +
+          "<td class='num'>" + App.money(c.price) + "</td><td class='num'>" + c.tax + "%</td><td class='mono'>" + c.start + " → " + c.end + "</td>" +
+          "<td>" + App.chip(c.status) + "</td><td class='actions'><button class='row-action' data-action='open-master' data-tab='contracts' data-id='" + c.code + "'>查看</button></td></tr>";
+      }).join("");
+    }
+    const headers = {
+      materials: ["编码", "名称 / 类型", "质量规格", "默认仓库", "库存(t)", "可用(t)", "状态", "操作"],
+      suppliers: ["编码", "供应商", "联系人", "电话", "供货范围", "状态", "操作"],
+      customers: ["编码", "客户", "类型", "联系人", "电话", "状态", "操作"],
+      warehouses: ["编码", "仓库", "位置", "容量", "负荷", "负责人", "状态", "操作"],
+      units: ["单位", "符号", "用途", "换算 / 精度", "状态", "操作"],
+      contracts: ["合同号", "供应商", "物料", "含税价", "税率", "有效期", "状态", "操作"]
+    }[tab];
+    const colCount = headers.length;
+
+    return App.pageHead({
+      group: "基础数据 / MASTER DATA", code: "P01", title: "主数据管理",
+      sub: "物料、供应商、客户、仓库、计量单位与合同价格的主数据底座。主数据停用不删除，历史单据可追溯。",
+      deps: ["C04", "C07", "C08", "C23", "C35"],
+      actions: '<button class="btn primary" data-action="open-master" data-tab="' + tab + '"><svg class="icon"><use href="#i-plus"></use></svg>新增</button>' +
+        '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("物料 / 煤种", "7", "炼焦煤 4 · 喷吹煤 2 · 焦炭 1", "", 70) +
+      App.kpi("供应商", "7", "含 1 个内部单位", "", 58) +
+      App.kpi("仓库 / 货位", "3", "总容量 25,000 t", "", 46) +
+      App.kpi("有效合同", "4", "价格版本化 · 有效期校验", "success", 64) +
+      "</div>" +
+      '<div class="card">' + App.tabs("master", tabs) +
+      App.filterBar("p01", [
+        { name: "kw", label: "编码 / 名称", placeholder: "输入编码、名称或规格" },
+        { name: "status", label: "状态", type: "select", options: [{ value: "", label: "全部状态" }, { value: "启用", label: "启用" }, { value: "停用", label: "停用" }] }
+      ]) +
+      '<div class="table-tools"><span class="count">主数据变更需留痕；被引用记录不可物理删除</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>口径标注可点击</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr>' + headers.map(function (h, i) {
+        return "<th class='" + (i >= 4 && h !== "状态" && h !== "操作" ? "num" : "") + "'>" + h + "</th>";
+      }).join("") + "</tr></thead><tbody>" + (rows || App.empty(colCount, "没有匹配的主数据")) + "</tbody></table></div></div>";
+  };
+
+  App.views["purchase-orders"] = function () {
+    const f = App.state.filters.p02 || {};
+    const kw = (f.kw || "").toLowerCase();
+    const supplier = f.supplier || "";
+    const status = f.status || "";
+    const rows = DB.purchaseOrders.filter(function (o) {
+      return (!kw || (o.id + o.material + o.supplier).toLowerCase().includes(kw)) &&
+        (!supplier || o.supplier === supplier) && (!status || o.status === status);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    const page = App.pageData("p02", rows);
+    const body = page.rows.map(function (o) {
+      const amount = o.qty * o.price;
+      return "<tr data-row data-row-type='po' data-row-id='" + o.id + "'>" +
+        "<td><span class='doc-link'>" + o.id + "</span><span class='sub'>" + o.date + "</span></td>" +
+        "<td>" + o.supplier + "<span class='sub'>" + o.warehouse + "</span></td>" +
+        "<td>" + o.material + "</td><td class='num'>" + App.fmt(o.qty) + "</td><td class='num'>" + App.fmt(o.received) + "</td>" +
+        "<td style='min-width:130px'>" + App.progress(o.received, o.qty, o.status === "执行中" ? "warn" : "") + "</td>" +
+        "<td class='num'>" + App.money(o.price) + "</td><td class='num'>" + App.money(amount) + "</td>" +
+        "<td>" + App.chip(o.status) + "</td><td class='actions'><button class='row-action' data-action='open-doc' data-type='po' data-id='" + o.id + "'>详情</button></td></tr>";
+    }).join("");
+
+    return App.pageHead({
+      group: "采购 / PURCHASE", code: "P02", title: "采购订单",
+      sub: "采购订单是入库的上游依据，不直接产生库存。支持部分执行、关闭与超量容差控制。",
+      deps: ["C07", "C08", "C09", "C10", "C27"],
+      actions: '<button class="btn primary" data-action="open-po"><svg class="icon"><use href="#i-plus"></use></svg>新建采购订单</button>' +
+        '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("本月采购订单", "6", "含税金额 " + App.money(DB.purchaseOrders.reduce(function (s, o) { return s + o.qty * o.price; }, 0)), "", 72) +
+      App.kpi("执行中", "2", "气煤 500t · 瘦煤 700t", "warn", 34) +
+      App.kpi("已完成", "4", "累计入库 3,600t", "success", 66) +
+      App.kpi("到货及时率", "96.8%", "较上月 +1.2%", "success", 96) +
+      "</div>" +
+      '<div class="card">' + App.filterBar("p02", [
+        { name: "kw", label: "单号 / 物料", placeholder: "搜索单号或物料" },
+        { name: "supplier", label: "供应商", type: "select", options: supplierOptions },
+        { name: "status", label: "状态", type: "select", options: [{ value: "", label: "全部状态" }, { value: "执行中", label: "执行中" }, { value: "已完成", label: "已完成" }] }
+      ]) +
+      '<div class="table-tools"><span class="count">采购订单不记账；入库单审核后才更新库存</span><span class="spacer"></span><span class="legend"><span class="warn"><i></i>执行中</span><span class="ok"><i></i>已完成</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>订单号 / 日期</th><th>供应商 / 仓库</th><th>物料</th><th class="num">订单量(t)</th><th class="num">已入库(t)</th><th>执行进度</th><th class="num">含税单价</th><th class="num">订单金额</th><th>状态</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(10, "没有匹配的采购订单")) + "</tbody></table></div>" + App.pager("p02", page.total, page.pages, page.page) + "</div>";
+  };
+
+  App.views["purchase-inbound"] = function () {
+    const f = App.state.filters.p03 || {};
+    const kw = (f.kw || "").toLowerCase();
+    const quality = f.quality || "";
+    const status = f.status || "";
+    const rows = DB.inbound.filter(function (d) {
+      return (!kw || (d.id + d.material + d.supplier + d.batch).toLowerCase().includes(kw)) &&
+        (!quality || d.quality === quality) && (!status || d.status === status);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    const page = App.pageData("p03", rows);
+    const body = page.rows.map(function (d) {
+      return "<tr data-row data-row-type='inbound' data-row-id='" + d.id + "'>" +
+        "<td><span class='doc-link'>" + d.id + "</span><span class='sub'>" + d.po + "</span></td>" +
+        "<td>" + d.supplier + "<span class='sub'>" + d.warehouse + "</span></td>" +
+        "<td>" + d.material + "<span class='sub mono'>" + d.batch + "</span></td>" +
+        "<td class='mono'>" + d.date + "</td>" +
+        "<td class='num'>" + App.fmt(d.gross) + " / " + App.fmt(d.tare) + " / <strong>" + App.fmt(d.net) + "</strong></td>" +
+        "<td>" + App.qualityTag(d.quality) + "</td>" +
+        "<td><span class='tag " + (d.settlement === "正式" ? "good" : "wait") + "'>" + d.settlement + "</span></td>" +
+        "<td>" + App.chip(d.status) + "</td>" +
+        "<td class='actions'>" + (d.status === "待审核" ? "<button class='row-action' data-action='approve-doc' data-type='inbound' data-id='" + d.id + "'>审核</button>" : "<button class='row-action' data-action='open-doc' data-type='inbound' data-id='" + d.id + "'>详情</button>") + "</td></tr>";
+    }).join("");
+
+    return App.pageHead({
+      group: "采购 / PURCHASE", code: "P03", title: "采购入库",
+      sub: "到厂计量、批次生成、质量状态与入库记账。审核后产生库存流水；化验未出可暂估入库并冻结可用量。",
+      deps: ["C01", "C02", "C03", "C05", "C10", "C11", "C23", "C24", "C38"],
+      actions: '<button class="btn primary" data-action="open-inbound"><svg class="icon"><use href="#i-plus"></use></svg>新建入库单</button>' +
+        '<button class="btn secondary" data-action="print-soon"><svg class="icon"><use href="#i-printer"></use></svg>打印</button>'
+    }) +
+      '<div class="kpi-grid">' +
+      App.kpi("本月入库", "3,600 <small>t</small>", "4 张已审核入库单", "success", 72) +
+      App.kpi("待审核", "2 <small>张</small>", "气煤 500t · 瘦煤 700t", "warn", 34) +
+      App.kpi("待检批次", "1 <small>批</small>", "肥煤 800t · 冻结 200t", "warn", 22) +
+      App.kpi("计量差异", "0 <small>笔</small>", "复磅阈值 0.3%", "success", 8) +
+      App.kpi("超订单预警", "0 <small>笔</small>", "容差内入库", "success", 8) +
+      "</div>" +
+      '<div class="card">' + App.filterBar("p03", [
+        { name: "kw", label: "单号 / 批次 / 供应商", placeholder: "搜索入库单、批次、供应商" },
+        { name: "quality", label: "质量状态", type: "select", options: [{ value: "", label: "全部质量状态" }, { value: "合格", label: "合格" }, { value: "待检", label: "待检" }, { value: "不合格", label: "不合格" }] },
+        { name: "status", label: "单据状态", type: "select", options: [{ value: "", label: "全部状态" }, { value: "待审核", label: "待审核" }, { value: "已审核", label: "已审核" }, { value: "已完成", label: "已完成" }] }
+      ]) +
+      '<div class="table-tools"><span class="count">毛重 / 皮重 / 净重（t） · 净重自动计算</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>C02 水分扣重仅影响结算，不回写库存</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>入库单 / 订单</th><th>供应商 / 仓库</th><th>物料 / 批次</th><th>到货日期</th><th class="num">毛重 / 皮重 / 净重</th><th>质量 ' + App.dep("C24") + '</th><th>结算 ' + App.dep("C10") + '</th><th>状态</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(9, "没有匹配的入库单")) + "</tbody></table></div>" + App.pager("p03", page.total, page.pages, page.page) + "</div>";
+  };
+
+  App.views["sales-orders"] = function () {
+    const f = App.state.filters.p04 || {};
+    const kw = (f.kw || "").toLowerCase();
+    const customer = f.customer || "";
+    const status = f.status || "";
+    const rows = DB.salesOrders.filter(function (o) {
+      return (!kw || (o.id + o.material + o.customer).toLowerCase().includes(kw)) &&
+        (!customer || o.customer === customer) && (!status || o.status === status);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    const page = App.pageData("p04", rows);
+    const body = page.rows.map(function (o) {
+      return "<tr data-row data-row-type='so' data-row-id='" + o.id + "'>" +
+        "<td><span class='doc-link'>" + o.id + "</span><span class='sub'>" + o.date + "</span></td>" +
+        "<td>" + o.customer + "<span class='sub'>" + o.warehouse + "</span></td>" +
+        "<td>" + o.material + "</td><td class='num'>" + App.fmt(o.qty) + "</td><td class='num'>" + App.fmt(o.shipped) + "</td>" +
+        "<td style='min-width:130px'>" + App.progress(o.shipped, o.qty, o.status === "部分出库" ? "warn" : "") + "</td>" +
+        "<td class='num'>" + App.money(o.price) + "</td><td class='num'>" + App.money(o.qty * o.price) + "</td>" +
+        "<td>" + App.chip(o.status) + "</td><td class='actions'><button class='row-action' data-action='open-doc' data-type='so' data-id='" + o.id + "'>详情</button></td></tr>";
+    }).join("");
+    const customerOptions = [{ value: "", label: "全部客户" }].concat(DB.customers.map(function (c) { return { value: c.name, label: c.name }; }));
+
+    return App.pageHead({
+      group: "销售 / SALES", code: "P04", title: "销售订单",
+      sub: "销售订单不直接扣减库存；出库审核时才校验批次可用量并记账。支持部分出库与关闭。",
+      deps: ["C07", "C08", "C09", "C19", "C27"],
+      actions: '<button class="btn primary" data-action="open-so"><svg class="icon"><use href="#i-plus"></use></svg>新建销售订单</button>' +
+        '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("本月销售订单", "4", "含税金额 " + App.money(DB.salesOrders.reduce(function (s, o) { return s + o.qty * o.price; }, 0)), "", 58) +
+      App.kpi("待出库", "300 <small>t</small>", "SO-20261212-002 剩余", "warn", 42) +
+      App.kpi("可用库存", "3,910 <small>t</small>", "已扣除冻结 800t", "success", 70) +
+      App.kpi("待审核", "1 <small>张</small>", "焦炭 100t", "warn", 20) +
+      "</div>" +
+      '<div class="card">' + App.filterBar("p04", [
+        { name: "kw", label: "单号 / 物料", placeholder: "搜索订单或物料" },
+        { name: "customer", label: "客户", type: "select", options: customerOptions },
+        { name: "status", label: "状态", type: "select", options: [{ value: "", label: "全部状态" }, { value: "待审核", label: "待审核" }, { value: "部分出库", label: "部分出库" }, { value: "已完成", label: "已完成" }] }
+      ]) +
+      '<div class="table-tools"><span class="count">订单阶段只做可用量提示，不占用库存</span><span class="spacer"></span><span class="legend"><span class="warn"><i></i>部分出库</span><span class="ok"><i></i>已完成</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>订单号 / 日期</th><th>客户 / 仓库</th><th>物料</th><th class="num">订单量(t)</th><th class="num">已出库(t)</th><th>执行进度</th><th class="num">含税单价</th><th class="num">订单金额</th><th>状态</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(10, "没有匹配的销售订单")) + "</tbody></table></div>" + App.pager("p04", page.total, page.pages, page.page) + "</div>";
+  };
+})();
+
+  </script>
+  <script>
+/* ==== views-b.js ==== */
+/* ============================================================
+   views-b.js — P05 销售出库 / P06 库存台账 / P07 库存流水 / P08 批次库存
+   ============================================================ */
+(function () {
+  const App = window.App;
+  const DB = window.DB;
+
+  App.views["sales-outbound"] = function () {
+    const f = App.state.filters.p05 || {};
+    const kw = (f.kw || "").toLowerCase();
+    const warehouse = f.warehouse || "";
+    const rows = DB.outbound.filter(function (d) { return d.type === "销售出库"; }).filter(function (d) {
+      return (!kw || (d.id + d.material + d.customer + d.batch).toLowerCase().includes(kw)) &&
+        (!warehouse || d.warehouse === warehouse);
+    }).sort(function (a, b) { return b.date.localeCompare(a.date); });
+    const page = App.pageData("p05", rows);
+    const body = page.rows.map(function (d) {
+      const batch = DB.batches.find(function (b) { return b.id === d.batch; });
+      return "<tr data-row data-row-type='outbound' data-row-id='" + d.id + "'>" +
+        "<td><span class='doc-link'>" + d.id + "</span><span class='sub'>" + d.so + "</span></td>" +
+        "<td>" + d.customer + "<span class='sub'>" + d.warehouse + "</span></td>" +
+        "<td>" + d.material + "<span class='sub mono'>" + d.batch + "</span></td>" +
+        "<td class='mono'>" + d.date + "</td><td class='num strong'>" + App.fmt(d.qty) + "</td>" +
+        "<td class='num'>" + App.money(d.price) + "</td>" +
+        "<td><span class='tag'>" + d.type + "</span></td>" +
+        "<td>" + App.chip(d.status) + "</td>" +
+        "<td class='actions'>" + (batch ? "<button class='row-action' data-action='open-batch' data-id='" + batch.id + "'>批次</button>" : "") + "</td></tr>";
+    }).join("");
+    const whOptions = [{ value: "", label: "全部仓库" }].concat(DB.warehouses.map(function (w) { return { value: w.name, label: w.name }; }));
+
+    return App.pageHead({
+      group: "销售 / SALES", code: "P05", title: "销售出库",
+      sub: "按批次出库，默认 FIFO，可用量不足或批次待检/不合格时阻断。审核后生成出库流水并扣减批次库存。",
+      deps: ["C01", "C05", "C18", "C19", "C25", "C27", "C38"],
+      actions: '<button class="btn primary" data-action="open-outbound"><svg class="icon"><use href="#i-plus"></use></svg>新建出库单</button>' +
+        '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("本月销售出库", "750 <small>t</small>", "3 张出库单", "success", 58) +
+      App.kpi("可用库存", "3,910 <small>t</small>", "结存 4,710 - 冻结 800", "", 78) +
+      App.kpi("待出库", "300 <small>t</small>", "SO-20261212-002 剩余", "warn", 42) +
+      App.kpi("冻结库存", "800 <small>t</small>", "待检 200 + 不合格 600", "warn", 20) +
+      "</div>" +
+      '<div class="card">' + App.filterBar("p05", [
+        { name: "kw", label: "出库单 / 客户 / 批次", placeholder: "搜索出库单、客户或批次" },
+        { name: "warehouse", label: "仓库", type: "select", options: whOptions }
+      ]) +
+      '<div class="table-tools"><span class="count">FIFO 推荐批次；指定批次需权限</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>可用量 = 结存 - 冻结</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>出库单 / 订单</th><th>客户 / 仓库</th><th>物料 / 批次</th><th>日期</th><th class="num">数量(t)</th><th class="num">含税单价</th><th>类型</th><th>状态</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(9, "没有匹配的销售出库单")) + "</tbody></table></div>" + App.pager("p05", page.total, page.pages, page.page) + "</div>";
+  };
+
+  App.views["inventory-ledger"] = function () {
+    const f = App.state.filters.p06 || {};
+    const period = f.period || "2026-12";
+    const warehouse = f.warehouse || "";
+    const material = f.material || "";
+    const batchKw = (f.batch || "").toLowerCase();
+    const openMap = {
+      "B-20261201-001": { opening: 0, inbound: 1200 },
+      "B-20261203-002": { opening: 0, inbound: 800 },
+      "B-20261205-003": { opening: 500, inbound: 1000 },
+      "B-20261215-004": { opening: 0, inbound: 600 },
+      "B-20261128-006": { opening: 700, inbound: 0 },
+      "B-20261212-005": { opening: 500, inbound: 0 },
+      "TR-20261214-001": { opening: 260, inbound: 0 }
+    };
+    let rows = DB.batches.map(function (b) {
+      const m = openMap[b.id] || { opening: 0, inbound: 0 };
+      return {
+        batch: b, opening: m.opening, inbound: m.inbound, outbound: b.out, adjust: 0,
+        closing: b.available + b.frozen, frozen: b.frozen, available: b.available
+      };
+    }).filter(function (r) {
+      return (!warehouse || r.batch.warehouse === warehouse) && (!material || r.batch.material === material) &&
+        (!batchKw || (r.batch.id + r.batch.material).toLowerCase().includes(batchKw));
+    });
+    if (period !== "2026-12") rows = [];
+    const page = App.pageData("p06", rows);
+    const body = page.rows.map(function (r) {
+      const b = r.batch;
+      return "<tr data-row data-row-type='batch' data-row-id='" + b.id + "'>" +
+        "<td><strong>" + b.material + "</strong><span class='sub mono'>" + b.id + "</span></td>" +
+        "<td>" + b.warehouse + "<span class='sub'>" + b.location + "</span></td>" +
+        "<td class='num'>" + App.fmt(r.opening) + "</td><td class='num'>" + App.fmt(r.inbound) + "</td>" +
+        "<td class='num'>" + App.fmt(r.outbound) + "</td><td class='num'>" + App.fmt(r.adjust) + "</td>" +
+        "<td class='num strong'>" + App.fmt(r.closing) + "</td><td class='num'>" + App.fmt(r.frozen) + "</td>" +
+        "<td class='num'>" + App.fmt(r.available) + "</td><td>" + App.qualityTag(b.quality) + "</td>" +
+        "<td class='actions'><button class='row-action' data-action='open-batch' data-id='" + b.id + "'>批次</button></td></tr>";
+    }).join("");
+    const whOptions = [{ value: "", label: "全部仓库" }].concat(DB.warehouses.map(function (w) { return { value: w.name, label: w.name }; }));
+    const matOptions = [{ value: "", label: "全部物料" }].concat(DB.materials.map(function (m) { return { value: m.name, label: m.name }; }));
+    const s = DB.inventorySummary;
+
+    return App.pageHead({
+      group: "库存 / INVENTORY", code: "P06", title: "库存台账",
+      sub: "按物料 × 仓库 × 批次查看期初、入库、出库、调整、期末与可用量。台账是结果，流水是事实，可随时重算校验。",
+      deps: ["C03", "C19", "C21", "C36"],
+      actions: '<button class="btn secondary" data-action="recalc-ledger"><svg class="icon"><use href="#i-refresh"></use></svg>重算校验</button>' +
+        '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出</button>'
+    }) +
+      '<div class="kpi-grid">' +
+      App.kpi("期初结存", App.fmt(s.opening) + " <small>t</small>", "2026-12-01 00:00", "", 42) +
+      App.kpi("本月入库", App.fmt(s.inbound) + " <small>t</small>", "4 张已审核入库单", "success", 72) +
+      App.kpi("本月出库", App.fmt(s.outbound) + " <small>t</small>", "销售 750 + 调拨 100", "warn", 22) +
+      App.kpi("期末结存", App.fmt(s.closing) + " <small>t</small>", "帐实平衡 · 差异 0", "success", 78) +
+      App.kpi("冻结", App.fmt(s.frozen) + " <small>t</small>", "待检 200 + 不合格 600", "warn", 20) +
+      App.kpi("可用", App.fmt(s.available) + " <small>t</small>", "期末 - 冻结", "success", 82) +
+      "</div>" +
+      '<div class="card" style="margin-bottom:14px"><div class="card-body" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<span class="status success">恒等式校验通过</span><span class="calc-box" style="flex:1;min-width:300px">期初 <strong>' + App.fmt(s.opening) + '</strong> + 入库 <strong>' + App.fmt(s.inbound) + '</strong> - 出库 <strong>' + App.fmt(s.outbound) + '</strong> + 调整 <strong>' + App.fmt(s.adjust) + '</strong> = 期末 <strong>' + App.fmt(s.closing) + '</strong> t</span>' +
+      '<span class="muted" style="font-size:10px">批次汇总 = 仓库汇总 = 物料汇总</span></div></div>' +
+      '<div class="card">' + App.filterBar("p06", [
+        { name: "period", label: "期间", type: "select", options: [{ value: "2026-12", label: "2026-12" }, { value: "2026-11", label: "2026-11" }] },
+        { name: "warehouse", label: "仓库", type: "select", options: whOptions },
+        { name: "material", label: "物料", type: "select", options: matOptions },
+        { name: "batch", label: "批次", placeholder: "批次号" }
+      ]) +
+      '<div class="table-tools"><span class="count">单位：吨 · 数量保留 3 位小数</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>C03 库存按净重</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>物料 / 批次</th><th>仓库 / 货位</th><th class="num">期初</th><th class="num">入库</th><th class="num">出库</th><th class="num">调整</th><th class="num">期末</th><th class="num">冻结</th><th class="num">可用</th><th>质量</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(11, "该期间没有匹配的库存数据", "切换期间或重置筛选条件")) + "</tbody></table></div>" + App.pager("p06", page.total, page.pages, page.page) + "</div>";
+  };
+
+  App.views["inventory-flows"] = function () {
+    const f = App.state.filters.p07 || {};
+    const kw = (f.kw || "").toLowerCase();
+    const type = f.type || "";
+    const direction = f.direction || "";
+    const rows = DB.flows.filter(function (fl) {
+      return (!kw || (fl.id + fl.doc + fl.material + fl.batch).toLowerCase().includes(kw)) &&
+        (!type || fl.type === type) && (!direction || fl.direction === direction);
+    }).sort(function (a, b) { return (b.date + b.time).localeCompare(a.date + a.time); });
+    const page = App.pageData("p07", rows);
+    const body = page.rows.map(function (fl) {
+      return "<tr data-row data-row-type='flow' data-row-id='" + fl.id + "'>" +
+        "<td class='mono'>" + fl.date + "<span class='sub'>" + fl.time + "</span></td>" +
+        "<td><span class='doc-link'>" + fl.doc + "</span><span class='sub'>" + fl.type + "</span></td>" +
+        "<td>" + fl.material + "<span class='sub mono'>" + fl.batch + "</span></td>" +
+        "<td><span class='tag " + (fl.direction === "入" ? "good" : "bad") + "'>" + fl.direction + "</span></td>" +
+        "<td class='num strong'>" + App.fmt(fl.qty) + "</td><td class='num'>" + App.fmt(fl.balance) + "</td>" +
+        "<td>" + fl.warehouse + "</td><td>" + fl.operator + "<span class='sub'>审核 " + fl.approver + "</span></td>" +
+        "<td class='actions'><button class='row-action' data-action='open-flow' data-id='" + fl.id + "'>追溯</button></td></tr>";
+    }).join("");
+
+    return App.pageHead({
+      group: "库存 / INVENTORY", code: "P07", title: "库存流水",
+      sub: "每一笔库存变化的事实记录。流水只追加、不修改；冲销生成反向流水并保留原记录。",
+      deps: ["C18", "C21", "C36"],
+      actions: '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出流水</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("本月流水", App.fmt(DB.flows.length) + " <small>笔</small>", "全部已记账", "", 58) +
+      App.kpi("入库流水", "3,600 <small>t</small>", "采购入库 4 笔", "success", 72) +
+      App.kpi("出库流水", "850 <small>t</small>", "销售 750 + 调拨 100", "warn", 22) +
+      App.kpi("冲销流水", "0 <small>笔</small>", "原流水保留可追溯", "success", 4) +
+      "</div>" +
+      '<div class="card">' + App.filterBar("p07", [
+        { name: "kw", label: "单号 / 批次 / 物料", placeholder: "搜索单号、批次或物料" },
+        { name: "type", label: "单据类型", type: "select", options: [{ value: "", label: "全部类型" }, { value: "采购入库", label: "采购入库" }, { value: "销售出库", label: "销售出库" }, { value: "调拨出库", label: "调拨出库" }, { value: "内部调拨", label: "内部调拨" }] },
+        { name: "direction", label: "方向", type: "select", options: [{ value: "", label: "全部方向" }, { value: "入", label: "入库" }, { value: "出", label: "出库" }] }
+      ]) +
+      '<div class="table-tools"><span class="count">记账时间按审核日期；业务日期可切换</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>C36 时间口径</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>记账时间</th><th>来源单据 / 类型</th><th>物料 / 批次</th><th>方向</th><th class="num">数量(t)</th><th class="num">结存(t)</th><th>仓库</th><th>经办 / 审核</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(9, "没有匹配的库存流水")) + "</tbody></table></div>" + App.pager("p07", page.total, page.pages, page.page) + "</div>";
+  };
+
+  App.views["inventory-batches"] = function () {
+    const f = App.state.filters.p08 || {};
+    const kw = (f.kw || "").toLowerCase();
+    const quality = f.quality || "";
+    const warehouse = f.warehouse || "";
+    const rows = DB.batches.filter(function (b) {
+      return (!kw || (b.id + b.material + b.supplier).toLowerCase().includes(kw)) &&
+        (!quality || b.quality === quality) && (!warehouse || b.warehouse === warehouse);
+    }).sort(function (a, b) { return b.arrival.localeCompare(a.arrival); });
+    const page = App.pageData("p08", rows);
+    const body = page.rows.map(function (b) {
+      return "<tr data-row data-row-type='batch' data-row-id='" + b.id + "'>" +
+        "<td><span class='mono strong'>" + b.id + "</span><span class='sub'>" + b.vehicle + "</span></td>" +
+        "<td>" + b.material + "<span class='sub'>" + b.supplier + "</span></td>" +
+        "<td>" + b.warehouse + "<span class='sub'>" + b.location + "</span></td>" +
+        "<td class='mono'>" + b.arrival + "<span class='sub'>库龄 " + b.age + " 天</span></td>" +
+        "<td class='num'>" + App.fmt(b.qty) + "</td><td class='num'>" + App.fmt(b.frozen) + "</td><td class='num strong'>" + App.fmt(b.available) + "</td>" +
+        "<td>" + App.qualityTag(b.quality) + "</td><td>" + App.chip(b.status) + "</td>" +
+        "<td class='actions'><button class='row-action' data-action='toggle-freeze' data-id='" + b.id + "'>" + (b.frozen > 0 ? "解冻" : "冻结") + "</button></td></tr>";
+    }).join("");
+    const whOptions = [{ value: "", label: "全部仓库" }].concat(DB.warehouses.map(function (w) { return { value: w.name, label: w.name }; }));
+
+    return App.pageHead({
+      group: "库存 / INVENTORY", code: "P08", title: "批次库存",
+      sub: "批次是化验、结算、配煤追溯的锚点。展示批次数量、冻结、可用、质量状态与库龄，支持批次冻结/解冻。",
+      deps: ["C06", "C19", "C23", "C24", "C25"],
+      actions: '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出批次</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("批次数", "7", "7 个在库批次", "", 46) +
+      App.kpi("可用库存", "3,910 <small>t</small>", "可按批次出库/配煤", "success", 82) +
+      App.kpi("冻结", "800 <small>t</small>", "待检 200 + 不合格 600", "warn", 20) +
+      App.kpi("异常批次", "2", "待检 1 · 不合格 1", "danger", 18) +
+      "</div>" +
+      '<div class="card">' + App.filterBar("p08", [
+        { name: "kw", label: "批次 / 物料 / 供应商", placeholder: "搜索批次、物料或供应商" },
+        { name: "quality", label: "质量状态", type: "select", options: [{ value: "", label: "全部质量状态" }, { value: "合格", label: "合格" }, { value: "待检", label: "待检" }, { value: "不合格", label: "不合格" }] },
+        { name: "warehouse", label: "仓库", type: "select", options: whOptions }
+      ]) +
+      '<div class="table-tools"><span class="count">FIFO 按到货日期排序；待检/不合格批次默认不可出库</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>C24 批次与化验</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>批次 / 车次</th><th>物料 / 供应商</th><th>仓库 / 货位</th><th>到货 / 库龄</th><th class="num">批次量(t)</th><th class="num">冻结(t)</th><th class="num">可用(t)</th><th>质量</th><th>状态</th><th></th></tr></thead>' +
+      "<tbody>" + (body || App.empty(10, "没有匹配的批次")) + "</tbody></table></div>" + App.pager("p08", page.total, page.pages, page.page) + "</div>";
+  };
+})();
+
+  </script>
+  <script>
+/* ==== views-c.js ==== */
+/* ============================================================
+   views-c.js — P09 盘点 / P10 调整调拨 / P11 月结 / P12 时间线
+   ============================================================ */
+(function () {
+  const App = window.App;
+  const DB = window.DB;
+
+  App.views["inventory-counts"] = function () {
+    const count = DB.counts[0];
+    const lines = count.lines;
+    const bookTotal = lines.reduce(function (s, l) { return s + l.book; }, 0);
+    const actualTotal = lines.reduce(function (s, l) { return s + l.actual; }, 0);
+    const diff = actualTotal - bookTotal;
+    const diffRate = bookTotal ? (diff / bookTotal * 100).toFixed(3) : "0.000";
+    const body = lines.map(function (l) {
+      const d = l.actual - l.book;
+      const rate = l.book ? (d / l.book * 100).toFixed(3) : "0.000";
+      return "<tr data-row data-row-type='count-line' data-row-id='" + l.batch + "'>" +
+        "<td><span class='mono strong'>" + l.batch + "</span><span class='sub'>" + l.location + "</span></td>" +
+        "<td>" + l.material + "</td><td class='num'>" + App.fmt(l.book) + "</td><td class='num strong'>" + App.fmt(l.actual) + "</td>" +
+        "<td class='num' style='color:" + (d === 0 ? "var(--ink-sub)" : d > 0 ? "var(--success)" : "var(--danger)") + "'>" + (d > 0 ? "+" : "") + App.fmt(d) + "</td>" +
+        "<td class='num'>" + rate + "%</td><td>" + (l.reason || "—") + "<span class='sub'>" + (l.note || "") + "</span></td>" +
+        "<td class='actions'><button class='row-action' data-action='open-count-line' data-id='" + l.batch + "'>录入</button></td></tr>";
+    }).join("");
+
+    return App.pageHead({
+      group: "库存 / COUNT", code: "P09", title: "盘点作业",
+      sub: "按仓库/物料冻结、账面快照、实盘录入、差异原因与审批调整。盘点期间紧急出入库需审批并调整快照。",
+      deps: ["C13", "C14", "C15", "C16", "C17", "C27"],
+      actions: '<button class="btn primary" data-action="open-count"><svg class="icon"><use href="#i-clipboard"></use></svg>实盘录入</button>' +
+        '<button class="btn secondary" data-action="submit-count"><svg class="icon"><use href="#i-check"></use></svg>提交审批</button>' +
+        '<button class="btn secondary" data-action="print-soon"><svg class="icon"><use href="#i-printer"></use></svg>打印</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("盘点单", "1 <small>张</small>", "COUNT-20261218-001", "", 20) +
+      App.kpi("盘点差异", (diff > 0 ? "+" : "") + diff + " <small>t</small>", "差异率 " + diffRate + "%", diff === 0 ? "success" : "warn", 30) +
+      App.kpi("账面 / 实盘", App.fmt(bookTotal) + " / " + App.fmt(actualTotal) + " <small>t</small>", "4 个批次", "", 62) +
+      App.kpi("冻结状态", count.frozen ? "已冻结" : "未冻结", "紧急出入库需审批", "warn", 48) +
+      "</div>" +
+      '<div class="card" style="margin-bottom:14px"><div class="card-head"><div><h3>COUNT-20261218-001 · 燃料一库月度抽盘</h3><p>盘点日期 2026-12-18 · 盘点人 李静 · 范围：主焦煤 / 肥煤 / 瘦煤 / 喷吹无烟煤</p></div><span class="spacer"></span>' + App.chip(count.status) + '<span class="tag wait">库存已冻结</span></div>' +
+      '<div class="card-body"><div class="calc-box">冻结期间：采购入库/销售出库/调拨需走紧急审批；盘点快照不随紧急出入库自动变化，审批后需重新计算差异。' + App.dep("C14") + '</div></div></div>' +
+      '<div class="card"><div class="table-tools"><span class="count">差异原因必选；超阈值备注必填</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>C15 容差：≤0.5% 且 ≤¥5,000</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr><th>批次 / 货位</th><th>物料</th><th class="num">账面(t)</th><th class="num">实盘(t)</th><th class="num">差异(t) ' + App.dep("C15") + '</th><th class="num">差异率</th><th>原因 / 备注</th><th></th></tr></thead>' +
+      "<tbody>" + body + "</tbody></table></div>" +
+      '<div class="table-tools"><span class="count">差异合计 <strong style="color:var(--warning)">' + (diff > 0 ? "+" : "") + diff + ' t</strong> · 待提交审批</span><span class="spacer"></span>' +
+      '<button class="btn sm secondary" data-action="open-count">修改实盘</button><button class="btn sm primary" data-action="submit-count">提交审批</button></div></div>';
+  };
+
+  App.views["inventory-adjustments"] = function () {
+    const tab = App.state.tab.adjust;
+    const isAdjust = tab === "adjust";
+    const rows = isAdjust ? DB.adjustments : DB.transfers;
+    const body = isAdjust ? rows.map(function (a) {
+      return "<tr data-row data-row-type='adjust' data-row-id='" + a.id + "'>" +
+        "<td><span class='doc-link'>" + a.id + "</span><span class='sub'>" + a.date + "</span></td>" +
+        "<td><span class='tag " + (a.type === "盘盈" ? "good" : "bad") + "'>" + a.type + "</span><span class='sub'>" + a.source + "</span></td>" +
+        "<td>" + a.material + "<span class='sub mono'>" + a.batch + "</span></td>" +
+        "<td class='num' style='color:" + (a.qty > 0 ? "var(--success)" : "var(--danger)") + "'>" + (a.qty > 0 ? "+" : "") + App.fmt(a.qty) + "</td>" +
+        "<td>" + a.reason + "</td><td>" + App.chip(a.status) + "</td>" +
+        "<td class='actions'>" + (a.status === "待审核" ? "<button class='row-action' data-action='approve-doc' data-type='adjust' data-id='" + a.id + "'>审核</button>" : "<button class='row-action' data-action='open-doc' data-type='adjust' data-id='" + a.id + "'>详情</button>") + "</td></tr>";
+    }).join("") : rows.map(function (t) {
+      return "<tr data-row data-row-type='transfer' data-row-id='" + t.id + "'>" +
+        "<td><span class='doc-link'>" + t.id + "</span><span class='sub'>" + t.date + "</span></td>" +
+        "<td>" + t.from + " → " + t.to + "</td><td>" + t.material + "<span class='sub mono'>" + t.batch + "</span></td>" +
+        "<td class='num'>" + App.fmt(t.qty) + "</td><td>" + t.owner + "</td><td>" + App.chip(t.status) + "</td>" +
+        "<td class='actions'><button class='row-action' data-action='open-doc' data-type='transfer' data-id='" + t.id + "'>详情</button></td></tr>";
+    }).join("");
+
+    return App.pageHead({
+      group: "库存 / ADJUST", code: "P10", title: "库存调整 / 调拨",
+      sub: "盘盈盘亏、其他调整与仓间调拨。调整必须说明原因并审批；调拨采用一步式，源仓出与目标仓入同时生效。",
+      deps: ["C16", "C17", "C18", "C27", "C28"],
+      actions: '<button class="btn primary" data-action="open-adjust"><svg class="icon"><use href="#i-plus"></use></svg>新建调整</button>' +
+        '<button class="btn secondary" data-action="open-transfer"><svg class="icon"><use href="#i-truck"></use></svg>新建调拨</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("待审核调整", "2 <small>张</small>", "盘亏 2t · 盘盈 1t", "warn", 28) +
+      App.kpi("本月调整净额", "-1 <small>t</small>", "盘亏 2 - 盘盈 1", "warn", 20) +
+      App.kpi("本月调拨", "100 <small>t</small>", "燃料一库 → 燃料二库", "success", 46) +
+      App.kpi("差异闭环", "0 <small>张</small>", "审批后生成调整流水", "success", 8) +
+      "</div>" +
+      '<div class="card">' + App.tabs("adjust", [{ key: "adjust", label: "库存调整", count: DB.adjustments.length }, { key: "transfer", label: "仓间调拨", count: DB.transfers.length }]) +
+      '<div class="table-tools"><span class="count">' + (isAdjust ? "盘盈/盘亏必须关联盘点单或说明原因" : "一步式调拨：源仓出、目标仓入同时记账") + '</span><span class="spacer"></span><span class="legend"><span class="dep"><i></i>' + (isAdjust ? "C17 差异处理" : "C28 调拨方式") + '</span></span></div>' +
+      '<div class="table-scroll"><table class="data-table"><thead><tr>' +
+      (isAdjust ? "<th>调整单 / 日期</th><th>类型 / 来源</th><th>物料 / 批次</th><th class='num'>数量(t)</th><th>原因</th><th>状态</th><th></th>" : "<th>调拨单 / 日期</th><th>调出 → 调入</th><th>物料 / 批次</th><th class='num'>数量(t)</th><th>经办</th><th>状态</th><th></th>") +
+      "</tr></thead><tbody>" + (body || App.empty(7, "没有匹配的单据")) + "</tbody></table></div></div>";
+  };
+
+  App.views["inventory-close"] = function () {
+    const mc = DB.monthClose;
+    const checks = mc.checks;
+    const passCount = checks.filter(function (c) { return c.status === "pass"; }).length;
+    const failChecks = checks.filter(function (c) { return c.status !== "pass"; });
+    const locked = mc.status === "已锁账";
+    const allPass = checks.every(function (c) { return c.status === "pass"; });
+    const checkCards = checks.map(function (c) {
+      const ok = c.status === "pass";
+      return '<div class="check-item ' + (ok ? "" : "fail") + '"><span class="check-icon"><svg class="icon"><use href="#' + (ok ? "i-check" : "i-alert") + '"></use></svg></span><div><h5>' + c.label + '</h5><p>' + (ok ? "通过" : c.count + " 项待处理") + " · " + c.detail + "</p></div></div>";
+    }).join("");
+    const issues = failChecks.length ? failChecks.map(function (c) {
+      const route = c.key === "countOpen" ? "inventory-counts" : c.key === "pendingLab" ? "inventory-batches" : c.key === "unapproved" ? "purchase-inbound" : "inventory-ledger";
+      return '<div class="issue"><svg class="icon"><use href="#i-alert"></use></svg><span><strong>' + c.label + '</strong> · ' + c.detail + '</span><button class="doc-link" data-action="navigate" data-route="' + route + '">去处理</button></div>';
+    }).join("") : '<div class="issue" style="border-color:#bcdccb;background:#f5fbf8"><svg class="icon" style="color:var(--success)"><use href="#i-check"></use></svg><span>全部检查通过，可以锁账。</span></div>';
+
+    return App.pageHead({
+      group: "关账 / CLOSE", code: "P11", title: "月结锁账",
+      sub: "结账前检查未审核单据、待检批次、负库存、台账差异、盘点闭环与未记账流水。锁账后历史数据不可改。",
+      deps: ["C20", "C21", "C36"],
+      actions: '<button class="btn secondary" data-action="run-check"><svg class="icon"><use href="#i-play"></use></svg>执行检查</button>' +
+        (locked ? '<button class="btn danger" data-action="unlock-close"><svg class="icon"><use href="#i-lock"></use></svg>反结账</button>' :
+          '<button class="btn primary" data-action="lock-close" ' + (!allPass ? "disabled" : "") + '><svg class="icon"><use href="#i-lock"></use></svg>锁账</button>')
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("会计期间", "2026-12", "自然月 · 2026-12-31 截止", "", 58) +
+      App.kpi("关账状态", locked ? "已锁账" : "开放", locked ? "锁定于 " + mc.lockedAt : "上次检查 " + mc.lastCheck, locked ? "success" : "warn", locked ? 100 : 42) +
+      App.kpi("检查通过", passCount + " / 6", failChecks.length ? failChecks.length + " 项待处理" : "全部通过", failChecks.length ? "warn" : "success", passCount / 6 * 100) +
+      App.kpi("负库存 / 差异", "0 / 0", "红线指标", "success", 100) +
+      "</div>" +
+      '<div class="card" style="margin-bottom:14px"><div class="card-body">' +
+      '<div class="lock-hero"><div class="lock-hero-main"><div class="lock-icon"><svg class="icon"><use href="#' + (locked ? "i-lock" : "i-lock") + '"></use></svg></div><div><h3>' + (locked ? "2026-12 已锁账" : "2026-12 等待锁账") + '</h3><p>' + (locked ? "锁账后禁止补单；如需修改历史数据，必须先反结账。" : "锁账前必须完成全部检查；锁账后历史单据不可修改。") + '</p></div></div>' +
+      '<div style="display:flex;gap:7px;flex-wrap:wrap"><span class="tag ' + (allPass ? "good" : "wait") + '">' + (allPass ? "检查通过" : "存在异常") + '</span><span class="tag">上次检查 ' + mc.lastCheck + '</span></div></div>' +
+      '<div class="divider"></div><div class="check-grid">' + checkCards + "</div>" +
+      '<div class="divider"></div><div class="section-title">待处理异常<span class="line"></span><span class="muted" style="font-size:10px">点击“去处理”跳转对应页面</span></div><div class="issue-list" style="margin-top:8px">' + issues + "</div>" +
+      '</div></div>' +
+      '<div class="card"><div class="card-head"><div><h3>锁账规则</h3><p>锁账后只允许下期调整，不支持回写历史期间</p></div><span class="spacer"></span><span class="tag wait">' + App.dep("C20") + '</span></div><div class="card-body">' +
+      '<div class="detail-grid"><div class="item"><label>库存记账日期</label><strong>审核日期 ' + App.dep("C36") + '</strong></div><div class="item"><label>报表切换</label><strong>业务日期 / 审核日期</strong></div><div class="item"><label>跨期处理</label><strong>下期调整 ' + App.dep("C21") + '</strong></div><div class="item"><label>反结账审批</label><strong>财务负责人 + 管理员</strong></div></div>' +
+      '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn secondary" data-action="resolve-checks">演示：异常清零</button><span class="muted" style="font-size:10px;align-self:center">仅用于展示锁账成功状态，不写入真实数据</span></div>' +
+      '</div></div>';
+  };
+
+  App.views["audit-timeline"] = function () {
+    const selected = App.state.timelineDoc;
+    const timeline = DB.timelines[selected] || [];
+    const docs = [
+      { id: "IN-20261203-002", label: "采购入库 IN-20261203-002" },
+      { id: "COUNT-20261218-001", label: "盘点 COUNT-20261218-001" },
+      { id: "ADJ-20261218-001", label: "调整 ADJ-20261218-001" }
+    ];
+    const timelineHtml = timeline.map(function (t) {
+      return '<div class="tl-item ' + (t.tone || "") + '"><span class="tl-dot"></span><div class="tl-time">' + t.time + '</div><div class="tl-title">' + t.title + '</div><div class="tl-desc">' + t.desc + '</div><div class="tl-meta">' + t.meta + "</div></div>";
+    }).join("");
+    const auditRows = DB.audit.map(function (a) {
+      return "<tr" + (a.doc === selected ? " style='background:#f5f9fa'" : "") + "><td class='mono'>" + a.time + "</td><td class='mono'>" + a.doc + "</td><td>" + a.action + "</td><td>" + a.operator + "</td><td>" + a.field + "</td><td class='before-after'><span>" + a.before + "</span> → <strong>" + a.after + "</strong></td><td>" + a.reason + "</td></tr>";
+    }).join("");
+
+    return App.pageHead({
+      group: "审计 / AUDIT", code: "P12", title: "状态时间线 / 操作日志",
+      sub: "单据全生命周期与关键字段前后值。审计日志只追加、不删除；敏感字段按权限脱敏。",
+      deps: ["C27", "C35", "C39"],
+      actions: '<button class="btn secondary" data-action="export-soon"><svg class="icon"><use href="#i-download"></use></svg>导出日志</button>'
+    }) +
+      '<div class="kpi-grid four">' +
+      App.kpi("审计事件", App.fmt(DB.audit.length) + " <small>条</small>", "关键操作全覆盖", "", 62) +
+      App.kpi("今日操作", "6 <small>条</small>", "创建/审核/冻结", "success", 48) +
+      App.kpi("异常事件", "2 <small>条</small>", "待检超期 · 不合格批次", "danger", 18) +
+      App.kpi("覆盖单据", "3 <small>类</small>", "入库 / 盘点 / 调整", "", 36) +
+      "</div>" +
+      '<div class="panel-grid"><div class="card"><div class="card-head"><div><h3>单据时间线</h3><p>选择单据查看状态流转</p></div><span class="spacer"></span>' +
+      '<select class="select" id="timeline-select">' + docs.map(function (d) { return '<option value="' + d.id + '" ' + (d.id === selected ? "selected" : "") + ">" + d.label + "</option>"; }).join("") + "</select></div>" +
+      '<div class="card-body"><div class="timeline">' + (timelineHtml || '<div class="empty-state"><p>该单据暂无时间线</p></div>') + "</div></div></div>" +
+      '<div class="card"><div class="card-head"><div><h3>当前状态</h3><p>关键字段与口径依赖</p></div></div><div class="card-body">' +
+      '<div class="detail-grid"><div class="item"><label>当前单据</label><strong class="mono">' + selected + '</strong></div><div class="item"><label>状态</label><strong>' + (selected.indexOf("IN") === 0 ? "已审核 · 待检" : selected.indexOf("COUNT") === 0 ? "盘点中" : "待审核") + "</strong></div>" +
+      '<div class="item"><label>批次 / 对象</label><strong>' + (selected.indexOf("IN") === 0 ? "B-20261203-002" : selected.indexOf("COUNT") === 0 ? "燃料一库" : "B-20261201-001") + '</strong></div><div class="item"><label>质量状态</label><strong>' + (selected.indexOf("IN") === 0 ? "待检" : "—") + '</strong></div>' +
+      '<div class="item"><label>依赖口径</label><strong>' + (selected.indexOf("IN") === 0 ? "C24 / C27" : selected.indexOf("COUNT") === 0 ? "C14 / C15 / C17" : "C15 / C17") + '</strong></div><div class="item"><label>审计保留</label><strong>永久在线 ' + App.dep("C39") + '</strong></div></div>' +
+      '<div class="calc-box" style="margin-top:12px">审计日志只追加；已审核/已结账数据不可删除，冲销必须保留原记录。</div></div></div></div>' +
+      '<div class="card" style="margin-top:14px"><div class="card-head"><div><h3>操作日志</h3><p>字段级前后值 · 选中单据高亮</p></div><span class="spacer"></span><span class="tag">只读</span></div>' +
+      '<div class="table-scroll"><table class="audit-table"><thead><tr><th>时间</th><th>单据</th><th>动作</th><th>操作人</th><th>字段</th><th>前值 → 后值</th><th>原因 / 备注</th></tr></thead><tbody>' + auditRows + "</tbody></table></div></div>";
+  };
+})();
+
+  </script>
+  <script>
+/* ==== drawers.js ==== */
+/* ============================================================
+   drawers.js — 单据/批次/流水详情抽屉
+   ============================================================ */
+(function () {
+  const App = window.App;
+  const DB = window.DB;
+
+  function head(eyebrow, title, sub, status) {
+    return '<div class="drawer-head"><div class="drawer-head-main"><div class="drawer-eyebrow">' + eyebrow + '</div><div class="drawer-title">' + title + '</div><div class="drawer-sub">' + sub + '</div></div>' +
+      (status || "") + '<button class="icon-btn" data-action="close-drawer" aria-label="关闭"><svg class="icon"><use href="#i-x"></use></svg></button></div>';
+  }
+
+  function grid(items) {
+    return '<div class="detail-grid">' + items.map(function (it) {
+      return '<div class="item"><label>' + it[0] + '</label><strong>' + it[1] + "</strong></div>";
+    }).join("") + "</div>";
+  }
+
+  function miniTable(headers, rows) {
+    return '<table class="mini-table"><thead><tr>' + headers.map(function (h) { return "<th>" + h + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+
+  function timeline(items) {
+    return '<div class="timeline">' + items.map(function (t) {
+      return '<div class="tl-item ' + (t.tone || "") + '"><span class="tl-dot"></span><div class="tl-time">' + t.time + '</div><div class="tl-title">' + t.title + '</div><div class="tl-desc">' + t.desc + '</div><div class="tl-meta">' + t.meta + "</div></div>";
+    }).join("") + "</div>";
+  }
+
+  function foot(buttons) {
+    return '<div class="drawer-foot"><span class="spacer"></span>' + buttons + "</div>";
+  }
+
+  App.drawerRenderers.po = function (id) {
+    const o = DB.purchaseOrders.find(function (x) { return x.id === id; });
+    if (!o) return "";
+    return head("采购订单 / " + o.id, o.supplier, o.date + " · " + o.warehouse, App.chip(o.status)) +
+      '<div class="drawer-body">' +
+      '<div class="detail-section"><h4>订单信息<span class="line"></span></h4>' + grid([
+        ["订单号", "<span class='mono'>" + o.id + "</span>"], ["供应商", o.supplier],
+        ["物料", o.material], ["仓库", o.warehouse],
+        ["订单量", App.fmt(o.qty) + " t"], ["已入库", App.fmt(o.received) + " t"],
+        ["含税单价", App.money(o.price)], ["税率", o.tax + "%"],
+        ["订单金额", App.money(o.qty * o.price)], ["状态", App.chip(o.status)]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>执行进度<span class="line"></span></h4>' + App.progress(o.received, o.qty) +
+      '<div class="calc-box" style="margin-top:8px">已入库 ' + App.fmt(o.received) + " t / 订单 " + App.fmt(o.qty) + " t；入库单审核后才产生库存流水。" + App.dep("C10") + "</div></div>" +
+      '<div class="detail-section"><h4>关联入库<span class="line"></span></h4>' + miniTable(["入库单", "日期", "净重", "状态"],
+        DB.inbound.filter(function (d) { return d.po === o.id; }).map(function (d) {
+          return "<tr><td class='mono'>" + d.id + "</td><td>" + d.date + "</td><td class='num'>" + App.fmt(d.net) + "</td><td>" + App.chip(d.status) + "</td></tr>";
+        }).join("") || "<tr><td colspan='4' class='muted'>暂无入库单</td></tr>") + "</div>" +
+      '<div class="detail-section"><h4>状态时间线<span class="line"></span></h4>' + timeline([
+        { time: o.date + " 09:12", title: "创建采购订单", desc: "王强 创建 " + o.id, meta: "状态：草稿 → 待审核", tone: "done" },
+        { time: o.date + " 09:40", title: "审核通过", desc: "李静 审核；等待到货", meta: "状态：待审核 → 已审核", tone: "done" },
+        { time: o.delivery + " 10:05", title: "到货执行", desc: "已入库 " + App.fmt(o.received) + " t", meta: o.status, tone: o.status === "已完成" ? "done" : "warn" }
+      ]) + "</div>" +
+      "</div>" + foot('<button class="btn secondary" data-action="close-drawer">关闭</button><button class="btn primary" data-action="print-soon">打印订单</button>');
+  };
+
+  App.drawerRenderers.inbound = function (id) {
+    const d = DB.inbound.find(function (x) { return x.id === id; });
+    if (!d) return "";
+    const b = DB.batches.find(function (x) { return x.id === d.batch; });
+    return head("采购入库 / " + d.id, d.supplier, d.date + " · " + d.warehouse, App.chip(d.status)) +
+      '<div class="drawer-body">' +
+      '<div class="detail-section"><h4>计量与批次<span class="line"></span></h4>' + grid([
+        ["入库单", "<span class='mono'>" + d.id + "</span>"], ["采购订单", "<span class='mono'>" + d.po + "</span>"],
+        ["物料", d.material], ["批次", "<span class='mono'>" + d.batch + "</span>"],
+        ["毛重", App.fmt(d.gross) + " t"], ["皮重", App.fmt(d.tare) + " t"],
+        ["净重", "<strong>" + App.fmt(d.net) + " t</strong>"], ["质量状态", App.qualityTag(d.quality)],
+        ["化验单", "<span class='mono'>" + d.lab + "</span>"], ["结算", d.settlement]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>水分与结算预览<span class="line"></span></h4>' +
+      '<div class="calc-box">实际全水 8.5% · 合同基准 8.0% · 建议结算重量 <strong>' + App.fmt(d.net * (1 - 0.085) / (1 - 0.08), 2) + " t</strong>" + App.dep("C02") + '<br><span class="muted">结算重量仅影响金额，不回写库存数量 ' + App.dep("C11") + '</span></div></div>' +
+      '<div class="detail-section"><h4>关联批次<span class="line"></span></h4>' + (b ? grid([
+        ["批次号", "<span class='mono'>" + b.id + "</span>"], ["仓库 / 货位", b.warehouse + " / " + b.location],
+        ["批次量", App.fmt(b.qty) + " t"], ["可用 / 冻结", App.fmt(b.available) + " / " + App.fmt(b.frozen) + " t"],
+        ["质量状态", App.qualityTag(b.quality)], ["状态", App.chip(b.status)]
+      ]) : '<div class="muted">审核后生成批次</div>') + "</div>" +
+      '<div class="detail-section"><h4>状态时间线<span class="line"></span></h4>' + timeline([
+        { time: d.date + " 08:12", title: "创建入库单", desc: "王强 根据 " + d.po + " 创建", meta: "状态：草稿 → 待审核", tone: "done" },
+        { time: d.date + " 08:30", title: "计量完成", desc: "毛重 " + App.fmt(d.gross) + " / 皮重 " + App.fmt(d.tare) + " / 净重 " + App.fmt(d.net), meta: "批次 " + d.batch, tone: "done" },
+        { time: d.date + " 09:10", title: d.status === "待审核" ? "等待审核" : "审核通过并记账", desc: d.status === "待审核" ? "尚未产生库存流水" : "李静 审核，库存流水 +" + App.fmt(d.net) + " t", meta: "状态：" + d.status, tone: d.status === "待审核" ? "warn" : "done" },
+        { time: d.date + " 10:05", title: "化验单关联", desc: d.lab === "—" ? "化验单待关联" : d.lab + " · " + d.quality, meta: "质量状态：" + d.quality, tone: d.quality === "合格" ? "done" : d.quality === "不合格" ? "danger" : "warn" }
+      ]) + "</div>" +
+      "</div>" + foot(
+        (d.status === "待审核" ? '<button class="btn primary" data-action="approve-doc" data-type="inbound" data-id="' + d.id + '">审核入库</button>' : '<button class="btn secondary" data-action="print-soon">打印入库单</button>') +
+        '<button class="btn secondary" data-action="close-drawer">关闭</button>'
+      );
+  };
+
+  App.drawerRenderers.so = function (id) {
+    const o = DB.salesOrders.find(function (x) { return x.id === id; });
+    if (!o) return "";
+    return head("销售订单 / " + o.id, o.customer, o.date + " · " + o.warehouse, App.chip(o.status)) +
+      '<div class="drawer-body">' +
+      '<div class="detail-section"><h4>订单信息<span class="line"></span></h4>' + grid([
+        ["订单号", "<span class='mono'>" + o.id + "</span>"], ["客户", o.customer],
+        ["物料", o.material], ["仓库", o.warehouse],
+        ["订单量", App.fmt(o.qty) + " t"], ["已出库", App.fmt(o.shipped) + " t"],
+        ["含税单价", App.money(o.price)], ["税率", o.tax + "%"],
+        ["订单金额", App.money(o.qty * o.price)], ["状态", App.chip(o.status)]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>执行进度<span class="line"></span></h4>' + App.progress(o.shipped, o.qty, o.status === "部分出库" ? "warn" : "") +
+      '<div class="calc-box" style="margin-top:8px">订单阶段只提示可用量，不占用库存；出库审核时才扣减。' + App.dep("C19") + "</div></div>" +
+      '<div class="detail-section"><h4>关联出库<span class="line"></span></h4>' + miniTable(["出库单", "日期", "数量", "状态"],
+        DB.outbound.filter(function (d) { return d.so === o.id; }).map(function (d) {
+          return "<tr><td class='mono'>" + d.id + "</td><td>" + d.date + "</td><td class='num'>" + App.fmt(d.qty) + "</td><td>" + App.chip(d.status) + "</td></tr>";
+        }).join("") || "<tr><td colspan='4' class='muted'>暂无出库单</td></tr>") + "</div>" +
+      "</div>" + foot('<button class="btn secondary" data-action="close-drawer">关闭</button><button class="btn primary" data-action="open-outbound">新建出库</button>');
+  };
+
+  App.drawerRenderers.outbound = function (id) {
+    const d = DB.outbound.find(function (x) { return x.id === id; });
+    if (!d) return "";
+    const b = DB.batches.find(function (x) { return x.id === d.batch; });
+    return head("销售出库 / " + d.id, d.customer, d.date + " · " + d.warehouse, App.chip(d.status)) +
+      '<div class="drawer-body">' +
+      '<div class="detail-section"><h4>出库信息<span class="line"></span></h4>' + grid([
+        ["出库单", "<span class='mono'>" + d.id + "</span>"], ["销售订单", "<span class='mono'>" + d.so + "</span>"],
+        ["客户", d.customer], ["物料", d.material],
+        ["批次", "<span class='mono'>" + d.batch + "</span>"], ["数量", App.fmt(d.qty) + " t"],
+        ["含税单价", App.money(d.price)], ["类型", d.type],
+        ["仓库", d.warehouse], ["状态", App.chip(d.status)]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>批次可用量<span class="line"></span></h4>' + (b ? grid([
+        ["批次", "<span class='mono'>" + b.id + "</span>"], ["质量", App.qualityTag(b.quality)],
+        ["结存", App.fmt(b.qty - b.out) + " t"], ["可用", App.fmt(b.available) + " t"],
+        ["冻结", App.fmt(b.frozen) + " t"], ["库龄", b.age + " 天"]
+      ]) : '<div class="muted">批次不存在</div>') + "</div>" +
+      '<div class="detail-section"><h4>库存流水<span class="line"></span></h4>' + miniTable(["流水", "方向", "数量", "结存"],
+        DB.flows.filter(function (f) { return f.doc === d.id; }).map(function (f) {
+          return "<tr><td class='mono'>" + f.id + "</td><td>" + f.direction + "</td><td class='num'>" + App.fmt(f.qty) + "</td><td class='num'>" + App.fmt(f.balance) + "</td></tr>";
+        }).join("") || "<tr><td colspan='4' class='muted'>暂无流水</td></tr>") + "</div>" +
+      "</div>" + foot('<button class="btn secondary" data-action="close-drawer">关闭</button><button class="btn secondary" data-action="print-soon">打印出库单</button>');
+  };
+
+  App.drawerRenderers.batch = function (id) {
+    const b = DB.batches.find(function (x) { return x.id === id; });
+    if (!b) return "";
+    const flows = DB.flows.filter(function (f) { return f.batch === b.id; });
+    return head("批次库存 / " + b.id, b.material + " · " + b.supplier, b.warehouse + " / " + b.location, App.chip(b.status)) +
+      '<div class="drawer-body">' +
+      '<div class="detail-section"><h4>批次信息<span class="line"></span></h4>' + grid([
+        ["批次号", "<span class='mono'>" + b.id + "</span>"], ["物料", b.material],
+        ["供应商", b.supplier], ["仓库 / 货位", b.warehouse + " / " + b.location],
+        ["到货日期", b.arrival], ["车次", b.vehicle],
+        ["入库单", "<span class='mono'>" + b.inbound + "</span>"], ["化验单", "<span class='mono'>" + b.lab + "</span>"],
+        ["质量状态", App.qualityTag(b.quality)], ["库龄", b.age + " 天"]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>数量结构<span class="line"></span></h4>' + grid([
+        ["批次量", App.fmt(b.qty) + " t"], ["已出库", App.fmt(b.out) + " t"],
+        ["结存", App.fmt(b.qty - b.out) + " t"], ["冻结", App.fmt(b.frozen) + " t"],
+        ["可用", "<strong>" + App.fmt(b.available) + " t</strong>"], ["可用公式", "结存 - 冻结 " + App.dep("C19")]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>批次流水<span class="line"></span></h4>' + miniTable(["日期", "单据", "方向", "数量", "结存"],
+        flows.map(function (f) {
+          return "<tr><td>" + f.date + "</td><td class='mono'>" + f.doc + "</td><td>" + f.direction + "</td><td class='num'>" + App.fmt(f.qty) + "</td><td class='num'>" + App.fmt(f.balance) + "</td></tr>";
+        }).join("") || "<tr><td colspan='5' class='muted'>暂无流水</td></tr>") + "</div>" +
+      '<div class="detail-section"><h4>追溯<span class="line"></span></h4><div class="calc-box">供应商 → 采购订单 → 入库单 → 批次 → 化验单（S2）→ 出库/配煤方案。当前批次 ' + App.dep("C23") + " " + App.dep("C24") + "</div></div>" +
+      "</div>" + foot('<button class="btn secondary" data-action="toggle-freeze" data-id="' + b.id + '">' + (b.frozen > 0 ? "解冻批次" : "冻结批次") + '</button><button class="btn secondary" data-action="close-drawer">关闭</button>');
+  };
+
+  App.drawerRenderers.flow = function (id) {
+    const f = DB.flows.find(function (x) { return x.id === id; });
+    if (!f) return "";
+    const b = DB.batches.find(function (x) { return x.id === f.batch; });
+    return head("库存流水 / " + f.id, f.type, f.date + " " + f.time + " · " + f.warehouse, '<span class="tag ' + (f.direction === "入" ? "good" : "bad") + '">' + f.direction + "</span>") +
+      '<div class="drawer-body">' +
+      '<div class="detail-section"><h4>流水信息<span class="line"></span></h4>' + grid([
+        ["流水号", "<span class='mono'>" + f.id + "</span>"], ["来源单据", "<span class='mono'>" + f.doc + "</span>"],
+        ["单据类型", f.type], ["方向", f.direction],
+        ["物料", f.material], ["批次", "<span class='mono'>" + f.batch + "</span>"],
+        ["数量", App.fmt(f.qty) + " t"], ["结存", App.fmt(f.balance) + " t"],
+        ["经办人", f.operator], ["审核人", f.approver]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>追溯链<span class="line"></span></h4><div class="timeline">' +
+      '<div class="tl-item done"><span class="tl-dot"></span><div class="tl-time">' + f.date + " " + f.time + '</div><div class="tl-title">审核记账</div><div class="tl-desc">' + f.operator + " 经办 · " + f.approver + ' 审核</div><div class="tl-meta">来源 ' + f.doc + "</div></div>" +
+      '<div class="tl-item"><span class="tl-dot"></span><div class="tl-time">' + f.date + '</div><div class="tl-title">批次 ' + f.batch + '</div><div class="tl-desc">' + (b ? b.material + " · " + b.supplier + " · " + b.warehouse : "批次不存在") + '</div><div class="tl-meta">批次结存 ' + (b ? App.fmt(b.qty - b.out) : "—") + " t</div></div>" +
+      "</div></div>" +
+      '<div class="detail-section"><h4>记账规则<span class="line"></span></h4><div class="calc-box">流水只追加、不修改；冲销生成反向流水并保留原记录。' + App.dep("C18") + " " + App.dep("C36") + "</div></div>" +
+      "</div>" + foot('<button class="btn secondary" data-action="open-doc" data-type="' + (f.type === "采购入库" ? "inbound" : "outbound") + '" data-id="' + f.doc + '">查看来源单据</button><button class="btn secondary" data-action="close-drawer">关闭</button>');
+  };
+
+  App.drawerRenderers.adjust = function (id) {
+    const a = DB.adjustments.find(function (x) { return x.id === id; });
+    if (!a) return "";
+    return head("库存调整 / " + a.id, a.type + " · " + a.material, a.date + " · " + a.warehouse, App.chip(a.status)) +
+      '<div class="drawer-body"><div class="detail-section"><h4>调整信息<span class="line"></span></h4>' + grid([
+        ["调整单", "<span class='mono'>" + a.id + "</span>"], ["类型", a.type],
+        ["来源", "<span class='mono'>" + a.source + "</span>"], ["物料 / 批次", a.material + " / " + a.batch],
+        ["数量", (a.qty > 0 ? "+" : "") + App.fmt(a.qty) + " t"], ["原因", a.reason],
+        ["经办人", a.owner], ["状态", App.chip(a.status)]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>审批与记账<span class="line"></span></h4><div class="calc-box">审批通过后生成调整流水；盘亏减少结存，盘盈增加结存。禁止直接修改台账。' + App.dep("C17") + "</div></div></div>" +
+      foot((a.status === "待审核" ? '<button class="btn primary" data-action="approve-doc" data-type="adjust" data-id="' + a.id + '">审核调整</button>' : "") + '<button class="btn secondary" data-action="close-drawer">关闭</button>');
+  };
+
+  App.drawerRenderers.transfer = function (id) {
+    const t = DB.transfers.find(function (x) { return x.id === id; });
+    if (!t) return "";
+    return head("仓间调拨 / " + t.id, t.from + " → " + t.to, t.date + " · 一步式调拨", App.chip(t.status)) +
+      '<div class="drawer-body"><div class="detail-section"><h4>调拨信息<span class="line"></span></h4>' + grid([
+        ["调拨单", "<span class='mono'>" + t.id + "</span>"], ["调出 / 调入", t.from + " → " + t.to],
+        ["物料", t.material], ["批次", "<span class='mono'>" + t.batch + "</span>"],
+        ["数量", App.fmt(t.qty) + " t"], ["经办人", t.owner],
+        ["状态", App.chip(t.status)], ["方式", "一步式"]
+      ]) + "</div>" +
+      '<div class="detail-section"><h4>库存影响<span class="line"></span></h4><div class="calc-box">源仓出库与目标仓入库同时生效，总量不变。' + App.dep("C28") + "</div></div></div>" +
+      foot('<button class="btn secondary" data-action="close-drawer">关闭</button>');
+  };
+
+  App.drawerRenderers["count-line"] = function (batch) {
+    const c = DB.counts[0];
+    const l = c.lines.find(function (x) { return x.batch === batch; });
+    if (!l) return "";
+    return head("盘点明细 / " + l.batch, l.material, "账面 " + App.fmt(l.book) + " t · 实盘 " + App.fmt(l.actual) + " t", App.chip(c.status)) +
+      '<div class="drawer-body"><div class="detail-section"><h4>盘点行<span class="line"></span></h4>' + grid([
+        ["批次", "<span class='mono'>" + l.batch + "</span>"], ["物料", l.material],
+        ["货位", l.location], ["账面数", App.fmt(l.book) + " t"],
+        ["实盘数", App.fmt(l.actual) + " t"], ["差异", (l.actual - l.book > 0 ? "+" : "") + App.fmt(l.actual - l.book) + " t"],
+        ["差异原因", l.reason || "—"], ["备注", l.note || "—"]
+      ]) + "</div></div>" +
+      foot('<button class="btn primary" data-action="open-count-line" data-id="' + l.batch + '">录入实盘</button><button class="btn secondary" data-action="close-drawer">关闭</button>');
+  };
+})();
+
+  </script>
+  <script>
+/* ==== actions.js ==== */
+/* ============================================================
+   actions.js — UI actions, modal forms, filters
+   ============================================================ */
+(function () {
+  const App = window.App;
+  const DB = window.DB;
+  const A = App.actions = App.actions || {};
+  App.mutations = App.mutations || {};
+
+  function options(items, valueKey, labelKey, selected) {
+    return items.map(function (it) {
+      const v = valueKey ? it[valueKey] : it;
+      const l = labelKey ? it[labelKey] : it;
+      return '<option value="' + App.esc(v) + '" ' + (String(v) === String(selected) ? "selected" : "") + ">" + App.esc(l) + "</option>";
+    }).join("");
+  }
+
+  function field(label, name, value, opts) {
+    opts = opts || {};
+    return '<div class="form-field ' + (opts.full ? "full" : "") + '"><label>' + label + (opts.req ? ' <span class="req">*</span>' : "") + "</label>" +
+      '<input class="input" name="' + name + '" id="' + (opts.id || name) + '" value="' + App.esc(value == null ? "" : value) + '" placeholder="' + (opts.placeholder || "") + '" ' + (opts.readonly ? "readonly" : "") + ">" +
+      (opts.hint ? '<div class="form-hint">' + opts.hint + "</div>" : "") + "</div>";
+  }
+
+  function selectField(label, name, html, opts) {
+    opts = opts || {};
+    return '<div class="form-field ' + (opts.full ? "full" : "") + '"><label>' + label + (opts.req ? ' <span class="req">*</span>' : "") + "</label>" +
+      '<select class="select" name="' + name + '" id="' + (opts.id || name) + '">' + html + "</select>" +
+      (opts.hint ? '<div class="form-hint">' + opts.hint + "</div>" : "") + "</div>";
+  }
+
+  A["toggle-deps"] = function () {
+    App.state.deps = !App.state.deps;
+    try { localStorage.setItem("s1-deps", App.state.deps ? "on" : "off"); } catch (e) { /* file:// 或隐私模式下不持久化 */ }
+    document.body.classList.toggle("deps-off", !App.state.deps);
+    const t = document.getElementById("dep-toggle");
+    if (t) t.setAttribute("aria-pressed", String(App.state.deps));
+    App.toast(App.state.deps ? "已显示口径标注" : "已隐藏口径标注", "warning");
+  };
+
+  A["toggle-nav"] = function () { document.body.classList.toggle("nav-open"); };
+  A["close-nav"] = function () { document.body.classList.remove("nav-open"); };
+  A["close-drawer"] = function (el) {
+    if (el.classList.contains("drawer-backdrop") && el !== document.querySelector(".drawer-backdrop")) return;
+    App.closeDrawer();
+  };
+  A["close-modal"] = function (el) {
+    if (el.classList.contains("modal-backdrop") && el !== document.querySelector(".modal-backdrop")) return;
+    App.closeModal();
+  };
+  A.about = App.openAbout;
+  A.notifications = function () {
+    App.openModal({
+      title: "待办提醒",
+      sub: "3 条与 S1 账实一致相关",
+      body: '<div class="issue-list">' +
+        '<div class="issue"><svg class="icon"><use href="#i-alert"></use></svg><span><strong>待检超期</strong> · B-20261203-002 肥煤已待检 15 天</span><button class="doc-link" data-action="navigate" data-route="inventory-batches">查看批次</button></div>' +
+        '<div class="issue"><svg class="icon"><use href="#i-alert"></use></svg><span><strong>盘点差异待审批</strong> · 主焦煤 -2t、瘦煤 +1t</span><button class="doc-link" data-action="navigate" data-route="inventory-counts">查看盘点</button></div>' +
+        '<div class="issue"><svg class="icon"><use href="#i-alert"></use></svg><span><strong>月结检查异常</strong> · 4 张未审核单据、1 个盘点未闭环</span><button class="doc-link" data-action="navigate" data-route="inventory-close">查看月结</button></div>' +
+        "</div>",
+      foot: '<span class="spacer"></span><button class="btn primary" data-action="close-modal">知道了</button>'
+    });
+  };
+  A["user-menu"] = function () {
+    App.openModal({
+      title: "当前用户",
+      sub: "原型演示固定角色",
+      body: '<div class="detail-grid"><div class="item"><label>姓名</label><strong>李静</strong></div><div class="item"><label>角色</label><strong>库管员</strong></div><div class="item"><label>数据范围</label><strong>燃料一库</strong></div><div class="item"><label>价格权限</label><strong>不可见</strong></div></div>' +
+        '<div class="calc-box" style="margin-top:12px">S1 最小权限：角色 + 仓库范围 + 价格字段权限；完整 RBAC 与审批流配置在 S4。' + App.dep("C35") + "</div>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">关闭</button>'
+    });
+  };
+
+  A["export-soon"] = function () { App.toast("批量导出在 S3 报表与 Excel 范围，本原型暂不导出文件", "warning"); };
+  A["print-soon"] = function () { App.toast("已模拟打印预览；正式打印在 S1 P1 范围", "warning"); };
+  A["recalc-ledger"] = function () { App.toast("恒等式重算通过：期初 + 入库 - 出库 + 调整 = 期末，差异 0"); };
+  A.navigate = function (el) { App.navigate(el.dataset.route); };
+
+  A.tab = function (el) {
+    App.state.tab[el.dataset.tabGroup] = el.dataset.tab;
+    App.rerender();
+  };
+
+  A.page = function (el) {
+    App.state.page[el.dataset.pageKey] = Number(el.dataset.page);
+    App.rerender();
+  };
+
+  A["apply-filter"] = function (el) {
+    const key = el.dataset.key;
+    const form = document.querySelector('[data-filter-form="' + key + '"]');
+    const data = {};
+    form.querySelectorAll("[data-filter]").forEach(function (i) { data[i.dataset.filter] = i.value; });
+    App.state.filters[key] = data;
+    App.state.page[key] = 1;
+    App.rerender();
+    App.toast("筛选已应用");
+  };
+
+  A["reset-filter"] = function (el) {
+    delete App.state.filters[el.dataset.key];
+    App.state.page[el.dataset.key] = 1;
+    App.rerender();
+    App.toast("筛选已重置");
+  };
+
+  A["search-hit"] = function (el) {
+    const route = el.dataset.route;
+    const type = el.dataset.type;
+    const id = el.dataset.id;
+    App.navigate(route);
+    App.closeSearch();
+    setTimeout(function () {
+      if (type === "batch") App.openDrawer("batch", id);
+      else if (type === "inbound") App.openDrawer("inbound", id);
+      else if (type === "outbound") App.openDrawer("outbound", id);
+      else if (type === "po") App.openDrawer("po", id);
+    }, 80);
+  };
+
+  A["open-doc"] = function (el) {
+    const type = el.dataset.type;
+    const id = el.dataset.id;
+    if (type === "po") App.openDrawer("po", id);
+    else if (type === "inbound") App.openDrawer("inbound", id);
+    else if (type === "so") App.openDrawer("so", id);
+    else if (type === "outbound") App.openDrawer("outbound", id);
+    else if (type === "adjust") App.openDrawer("adjust", id);
+    else if (type === "transfer") App.openDrawer("transfer", id);
+  };
+  A["open-batch"] = function (el) { App.openDrawer("batch", el.dataset.id); };
+  A["open-flow"] = function (el) { App.openDrawer("flow", el.dataset.id); };
+
+  A["open-master"] = function (el) {
+    const tab = el.dataset.tab || App.state.tab.master;
+    if (tab === "units") {
+      App.openModal({
+        title: "计量单位与精度", sub: "所有库存统一以吨为基准单位",
+        body: '<div class="detail-grid"><div class="item"><label>库存基准</label><strong>吨（t）· 3 位小数</strong></div><div class="item"><label>价格</label><strong>元 · 2 位小数</strong></div><div class="item"><label>金额</label><strong>元 · 2 位小数</strong></div><div class="item"><label>百分比</label><strong>% · 2 位小数</strong></div></div><div class="calc-box" style="margin-top:10px">中间换算保留 6 位，禁止单位混用。' + App.dep("C04") + "</div>",
+        foot: '<span class="spacer"></span><button class="btn primary" data-action="close-modal">关闭</button>'
+      });
+      return;
+    }
+    let body = "";
+    if (tab === "materials") {
+      body = '<div class="form-grid">' + field("物料编码", "code", "", { req: true, placeholder: "如 M-008" }) + field("物料名称", "name", "", { req: true, placeholder: "如 1/3 焦煤" }) +
+        selectField("类型", "type", options(["炼焦煤", "喷吹煤", "焦炭"], null, null, "炼焦煤")) + field("质量规格", "spec", "", { placeholder: "如 Ad ≤ 10.5% · St,d ≤ 0.8%" }) +
+        selectField("默认仓库", "warehouse", options(DB.warehouses, "name", "name", "燃料一库")) + field("计量单位", "unit", "吨", { readonly: true }) + "</div>";
+    } else if (tab === "suppliers") {
+      body = '<div class="form-grid">' + field("供应商编码", "code", "", { req: true, placeholder: "如 S-008" }) + field("供应商名称", "name", "", { req: true }) +
+        selectField("类型", "type", options(["国有大型", "民营", "进口", "内部单位"], null, null, "民营")) + field("联系人", "contact", "") +
+        field("联系电话", "phone", "") + field("供货范围", "materials", "", { placeholder: "如 主焦煤 / 肥煤" }) + "</div>";
+    } else if (tab === "customers") {
+      body = '<div class="form-grid">' + field("客户编码", "code", "", { req: true, placeholder: "如 C-005" }) + field("客户名称", "name", "", { req: true }) +
+        selectField("类型", "type", options(["贸易商", "内部单位", "焦化厂", "建材"], null, null, "贸易商")) + field("联系人", "contact", "") +
+        field("联系电话", "phone", "") + "</div>";
+    } else if (tab === "warehouses") {
+      body = '<div class="form-grid">' + field("仓库编码", "code", "", { req: true, placeholder: "如 WH-D" }) + field("仓库名称", "name", "", { req: true }) +
+        field("位置", "location", "") + field("容量(t)", "capacity", "5000", { placeholder: "5000" }) +
+        field("负责人", "manager", "") + "</div>";
+    } else if (tab === "contracts") {
+      body = '<div class="form-grid">' + field("合同号", "code", "", { req: true, placeholder: "如 HT-2026-005" }) +
+        selectField("供应商", "supplier", options(DB.suppliers, "name", "name", "冀中能源峰峰")) +
+        selectField("物料", "material", options(DB.materials, "name", "name", "主焦煤")) +
+        field("含税价", "price", "1580", { placeholder: "1580" }) + field("税率(%)", "tax", "13") +
+        field("开始日期", "start", "2027-01-01") + field("结束日期", "end", "2027-12-31") + "</div>";
+    }
+    App.openModal({
+      title: "新增" + ({ materials: "物料", suppliers: "供应商", customers: "客户", warehouses: "仓库", contracts: "合同" }[tab] || "主数据"),
+      sub: "编码唯一、停用不删除；保存后记入审计日志",
+      body: '<form id="master-form" class="form-grid">' + body + "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-master" data-tab="' + tab + '">保存</button>'
+    });
+  };
+
+  A["open-po"] = function () {
+    App.openModal({
+      title: "新建采购订单", sub: "订单不产生库存；审核后可执行入库",
+      wide: true,
+      body: '<form id="po-form" class="form-grid">' +
+        selectField("供应商", "supplier", options(DB.suppliers, "name", "name", "冀中能源峰峰"), { req: true }) +
+        selectField("物料", "material", options(DB.materials, "name", "name", "主焦煤"), { req: true }) +
+        field("订单量(t)", "qty", "500", { req: true, placeholder: "500" }) + field("含税单价", "price", "1580", { req: true }) +
+        field("税率(%)", "tax", "13") + selectField("仓库", "warehouse", options(DB.warehouses, "name", "name", "燃料一库")) +
+        field("交货日期", "delivery", "2026-12-25") + field("备注", "note", "", { full: true, placeholder: "合同号、运输方式等" }) +
+        "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-po">保存订单</button>'
+    });
+  };
+
+  A["open-so"] = function () {
+    App.openModal({
+      title: "新建销售订单", sub: "订单阶段只提示可用量，不占用库存",
+      wide: true,
+      body: '<form id="so-form" class="form-grid">' +
+        selectField("客户", "customer", options(DB.customers, "name", "name", "华东钢贸有限公司"), { req: true }) +
+        selectField("物料", "material", options(DB.materials, "name", "name", "主焦煤"), { req: true }) +
+        field("订单量(t)", "qty", "200", { req: true }) + field("含税单价", "price", "1750", { req: true }) +
+        field("税率(%)", "tax", "13") + selectField("仓库", "warehouse", options(DB.warehouses, "name", "name", "燃料一库")) +
+        field("交货日期", "delivery", "2026-12-28") + "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-so">保存订单</button>'
+    });
+  };
+
+  A["open-inbound"] = function () {
+    const po = DB.purchaseOrders.find(function (p) { return p.status === "执行中"; }) || DB.purchaseOrders[0];
+    App.openModal({
+      title: "新建采购入库", sub: "计量、批次、质量状态与暂估结算",
+      wide: true,
+      body: '<form id="inbound-form" class="form-grid">' +
+        selectField("采购订单", "po", options(DB.purchaseOrders, "id", "id", po.id), { full: true, req: true, id: "inbound-po" }) +
+        field("供应商", "supplier", po.supplier, { readonly: true, id: "inbound-supplier" }) +
+        field("物料", "material", po.material, { readonly: true, id: "inbound-material" }) +
+        field("仓库", "warehouse", po.warehouse, { readonly: true, id: "inbound-warehouse" }) +
+        field("批次预览", "batchPreview", "自动生成", { readonly: true }) +
+        field("毛重(t)", "gross", "520", { req: true, id: "inbound-gross" }) + field("皮重(t)", "tare", "20", { req: true, id: "inbound-tare" }) +
+        field("实际全水 Mt(%)", "mtActual", "8.5", { id: "inbound-mt-actual" }) + field("合同基准 Mt(%)", "mtBase", "8.0", { id: "inbound-mt-base" }) +
+        selectField("质量状态", "quality", options(["待检", "合格", "不合格"], null, null, "待检")) +
+        field("化验单号", "lab", "", { placeholder: "可选，S2 关联" }) +
+        '<div class="form-section full"><span class="line"></span>计算预览<span class="line"></span></div>' +
+        '<div class="calc-box full" id="inbound-calc"></div>' +
+        "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-inbound">保存并提交</button>'
+    });
+    setTimeout(function () {
+      if (App.mutations.recalcInbound) App.mutations.recalcInbound();
+    }, 0);
+  };
+
+  A["open-outbound"] = function () {
+    const so = DB.salesOrders.find(function (s) { return s.status === "部分出库"; }) || DB.salesOrders.find(function (s) { return s.status === "待审核"; }) || DB.salesOrders[0];
+    const batches = DB.batches.filter(function (b) { return b.material === so.material && b.available > 0; });
+    App.openModal({
+      title: "新建销售出库", sub: "FIFO 推荐批次；可用量不足会阻断",
+      wide: true,
+      body: '<form id="outbound-form" class="form-grid">' +
+        selectField("销售订单", "so", options(DB.salesOrders.filter(function (s) { return s.status !== "已完成"; }), "id", "id", so.id), { full: true, req: true, id: "outbound-so" }) +
+        field("客户", "customer", so.customer, { readonly: true, id: "outbound-customer" }) +
+        field("物料", "material", so.material, { readonly: true, id: "outbound-material" }) +
+        selectField("批次", "batch", batches.map(function (b) {
+          return '<option value="' + b.id + '" data-available="' + b.available + '">' + b.id + " · 可用 " + App.fmt(b.available) + " t · " + b.quality + "</option>";
+        }).join(""), { req: true, id: "outbound-batch" }) +
+        field("出库数量(t)", "qty", "100", { req: true, id: "outbound-qty" }) +
+        field("可用量(t)", "available", batches.length ? App.fmt(batches[0].available) : "0", { readonly: true, id: "outbound-available" }) +
+        '<div class="calc-box full" id="outbound-calc">选择批次后显示可用量；审核时再次校验，禁止负库存。' + App.dep("C19") + "</div>" +
+        "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-outbound">保存并审核</button>'
+    });
+  };
+
+  A["open-adjust"] = function () {
+    App.openModal({
+      title: "新建库存调整", sub: "盘盈/盘亏或其他调整；必须填写原因",
+      wide: true,
+      body: '<form id="adjust-form" class="form-grid">' +
+        selectField("调整类型", "type", options(["盘亏", "盘盈", "其他调整"], null, null, "盘亏"), { req: true }) +
+        selectField("仓库", "warehouse", options(DB.warehouses, "name", "name", "燃料一库")) +
+        selectField("物料", "material", options(DB.materials, "name", "name", "主焦煤"), { req: true }) +
+        selectField("批次", "batch", options(DB.batches, "id", "id", "B-20261201-001"), { req: true }) +
+        field("数量(t)", "qty", "2", { req: true, hint: "填写正数；盘亏系统按负数记账" }) +
+        field("原因", "reason", "计量误差", { req: true, full: true }) +
+        "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-adjust">保存调整单</button>'
+    });
+  };
+
+  A["open-transfer"] = function () {
+    App.openModal({
+      title: "新建仓间调拨", sub: "一步式调拨：源仓出、目标仓入同时生效",
+      wide: true,
+      body: '<form id="transfer-form" class="form-grid">' +
+        selectField("调出仓库", "from", options(DB.warehouses, "name", "name", "燃料一库")) +
+        selectField("调入仓库", "to", options(DB.warehouses, "name", "name", "燃料二库")) +
+        selectField("物料", "material", options(DB.materials, "name", "name", "喷吹无烟煤")) +
+        selectField("批次", "batch", options(DB.batches, "id", "id", "B-20261205-003")) +
+        field("数量(t)", "qty", "50", { req: true }) +
+        '<div class="calc-box full">调拨不改变总库存；源仓可用量不足时阻断。' + App.dep("C28") + "</div>" +
+        "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-transfer">保存调拨单</button>'
+    });
+  };
+
+  A["open-count"] = function () {
+    const c = DB.counts[0];
+    const lines = c.lines.map(function (l) {
+      return '<div class="form-field full" style="display:grid;grid-template-columns:1fr 120px 120px 1fr;gap:8px;align-items:end">' +
+        '<div><label>' + l.batch + " · " + l.material + '</label><div class="form-hint">账面 ' + App.fmt(l.book) + " t · " + l.location + '</div></div>' +
+        '<div><label>实盘(t)</label><input class="input" name="actual_' + l.batch + '" value="' + l.actual + '"></div>' +
+        '<div><label>差异(t)</label><input class="input" value="' + (l.actual - l.book > 0 ? "+" : "") + App.fmt(l.actual - l.book) + '" readonly></div>' +
+        '<div><label>原因</label><input class="input" name="reason_' + l.batch + '" value="' + App.esc(l.reason || "") + '" placeholder="差异原因"></div></div>';
+    }).join("");
+    App.openModal({
+      title: "盘点实盘录入", sub: "修改实盘数后差异自动计算；差异原因必选",
+      wide: true,
+      body: '<form id="count-form" class="form-grid"><div class="calc-box full">盘点单 COUNT-20261218-001 · 燃料一库 · 冻结中。' + App.dep("C14") + " " + App.dep("C15") + "</div>" + lines + "</form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-count">保存实盘</button>'
+    });
+  };
+
+  A["open-count-line"] = function (el) {
+    const id = el.dataset.id || (App.state.drawer && App.state.drawer.id);
+    const c = DB.counts[0];
+    const l = c.lines.find(function (x) { return x.batch === id; });
+    if (!l) return;
+    App.openModal({
+      title: "录入实盘 · " + l.batch, sub: l.material + " · 账面 " + App.fmt(l.book) + " t",
+      body: '<form id="count-line-form" class="form-grid">' +
+        field("实盘数量(t)", "actual", l.actual, { req: true }) + field("差异原因", "reason", l.reason || "", { placeholder: "如：计量误差" }) +
+        field("备注", "note", l.note || "", { full: true }) +
+        '<div class="calc-box full">差异 = 实盘 - 账面；提交后进入盘点单，审批后生成调整单。' + App.dep("C16") + "</div></form>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="save-count-line" data-id="' + l.batch + '">保存</button>'
+    });
+  };
+
+  A["approve-doc"] = function (el) {
+    const type = el.dataset.type;
+    const id = el.dataset.id;
+    const label = { inbound: "采购入库", adjust: "库存调整", so: "销售订单", po: "采购订单", transfer: "仓间调拨" }[type] || "单据";
+    App.openModal({
+      title: "确认审核" + label,
+      sub: "审核后可能产生库存流水，反审核将受限",
+      body: '<div class="confirm-box"><div class="confirm-icon"><svg class="icon"><use href="#i-check"></use></svg></div><h4>' + id + "</h4><p>请确认计量、批次、质量状态与数量无误。</p>" +
+        '<div class="summary">审核动作将写入审计日志；若产生库存流水，后续只能冲销，不能直接删除。</div></div>',
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn primary" data-action="confirm-approve" data-type="' + type + '" data-id="' + id + '">确认审核</button>'
+    });
+  };
+
+  A["run-check"] = function () { App.mutations.runCheck(); };
+  A["resolve-checks"] = function () { App.mutations.resolveChecks(); };
+  A["lock-close"] = function () { App.mutations.lockClose(); };
+  A["unlock-close"] = function () { App.mutations.unlockClose(); };
+  A["toggle-freeze"] = function (el) { App.mutations.toggleFreeze(el.dataset.id); };
+  A["submit-count"] = function () { App.mutations.submitCount(); };
+
+  A["save-master"] = function (el) { App.mutations.saveMaster(el.dataset.tab); };
+  A["save-po"] = function () { App.mutations.savePo(); };
+  A["save-so"] = function () { App.mutations.saveSo(); };
+  A["save-inbound"] = function () { App.mutations.saveInbound(); };
+  A["save-outbound"] = function () { App.mutations.saveOutbound(); };
+  A["save-adjust"] = function () { App.mutations.saveAdjust(); };
+  A["save-transfer"] = function () { App.mutations.saveTransfer(); };
+  A["save-count"] = function () { App.mutations.saveCount(); };
+  A["save-count-line"] = function (el) { App.mutations.saveCountLine(el.dataset.id); };
+  A["confirm-approve"] = function (el) { App.mutations.confirmApprove(el.dataset.type, el.dataset.id); };
+  A["confirm-unlock"] = function () { App.mutations.confirmUnlock(); };
+
+  /* dynamic form behavior */
+  document.addEventListener("change", function (e) {
+    if (e.target.id === "inbound-po") {
+      const po = DB.purchaseOrders.find(function (p) { return p.id === e.target.value; });
+      if (!po) return;
+      ["inbound-supplier", "inbound-material", "inbound-warehouse"].forEach(function (id, i) {
+        const el = document.getElementById(id);
+        if (el) el.value = [po.supplier, po.material, po.warehouse][i];
+      });
+      if (App.mutations.recalcInbound) App.mutations.recalcInbound();
+    }
+    if (e.target.id === "outbound-so") {
+      const so = DB.salesOrders.find(function (s) { return s.id === e.target.value; });
+      if (!so) return;
+      const c = document.getElementById("outbound-customer");
+      const m = document.getElementById("outbound-material");
+      if (c) c.value = so.customer;
+      if (m) m.value = so.material;
+      const batches = DB.batches.filter(function (b) { return b.material === so.material && b.available > 0; });
+      const bs = document.getElementById("outbound-batch");
+      if (bs) {
+        bs.innerHTML = batches.map(function (b) {
+          return '<option value="' + b.id + '" data-available="' + b.available + '">' + b.id + " · 可用 " + App.fmt(b.available) + " t · " + b.quality + "</option>";
+        }).join("");
+        if (batches.length) App.mutations.updateOutboundAvailable();
+      }
+    }
+    if (e.target.id === "outbound-batch" && App.mutations.updateOutboundAvailable) App.mutations.updateOutboundAvailable();
+    if (e.target.id === "timeline-select") {
+      App.state.timelineDoc = e.target.value;
+      App.rerender();
+    }
+  });
+})();
+
+  </script>
+  <script>
+/* ==== mutations.js ==== */
+/* ============================================================
+   mutations.js — demo data mutations (no backend)
+   ============================================================ */
+(function () {
+  const App = window.App;
+  const DB = window.DB;
+  const M = App.mutations;
+
+  function form(id) { return document.getElementById(id); }
+  function fd(id) { var f = form(id); return f ? new FormData(f) : null; }
+  function v(data, name) { return data ? String(data.get(name) || "").trim() : ""; }
+  function n(data, name) { return parseFloat((data && data.get(name)) || 0) || 0; }
+  function now() {
+    var d = new Date();
+    return "2026-12-18 10:" + String(20 + (DB.audit.length % 30)).padStart(2, "0");
+  }
+  function nextId(prefix, arr) {
+    var max = 0;
+    arr.forEach(function (x) {
+      if (x.id && x.id.indexOf(prefix) === 0) {
+        var k = parseInt(x.id.slice(prefix.length), 10);
+        if (!isNaN(k) && k > max) max = k;
+      }
+    });
+    return prefix + String(max + 1).padStart(3, "0");
+  }
+  function nextBatchId() {
+    var used = {};
+    DB.batches.forEach(function (b) { used[b.id] = 1; });
+    DB.inbound.forEach(function (d) { used[d.batch] = 1; });
+    var i = 1;
+    while (used["B-20261218-" + String(i).padStart(3, "0")]) i++;
+    return "B-20261218-" + String(i).padStart(3, "0");
+  }
+  function audit(doc, action, field, before, after, reason) {
+    DB.audit.unshift({ id: "A-" + String(Date.now()).slice(-6), time: now(), doc: doc, action: action, operator: "李静", field: field, before: before, after: after, reason: reason || "" });
+  }
+  function addFlow(doc, type, material, batch, direction, qty, warehouse, balance) {
+    DB.flows.unshift({
+      id: nextId("F-20261218-", DB.flows), date: "2026-12-18", time: "10:" + String(20 + (DB.flows.length % 30)).padStart(2, "0"),
+      doc: doc, type: type, material: material, batch: batch, direction: direction, qty: qty, balance: balance,
+      warehouse: warehouse, operator: "李静", approver: "李静", reversed: false
+    });
+  }
+  function closeAnd(route) {
+    App.closeModal();
+    if (route) {
+      if (App.currentKey() === route) App.rerender();
+      else App.navigate(route);
+    } else {
+      App.rerender();
+    }
+  }
+
+  M.recalcInbound = function () {
+    var gross = parseFloat((document.getElementById("inbound-gross") || {}).value) || 0;
+    var tare = parseFloat((document.getElementById("inbound-tare") || {}).value) || 0;
+    var mtA = parseFloat((document.getElementById("inbound-mt-actual") || {}).value) || 0;
+    var mtB = parseFloat((document.getElementById("inbound-mt-base") || {}).value) || 0;
+    var net = Math.max(0, gross - tare);
+    var settled = mtA > mtB ? net * (1 - mtA / 100) / (1 - mtB / 100) : net;
+    var box = document.getElementById("inbound-calc");
+    if (box) {
+      box.innerHTML = "净重 <strong>" + App.fmt(net, 2) + " t</strong> · 实际 Mt " + mtA + "% · 合同基准 " + mtB + "% · 结算重量预览 <strong>" + App.fmt(settled, 2) + " t</strong>" +
+        App.dep("C02") + "<br><span class='muted'>库存仍按净重 " + App.fmt(net, 2) + " t 记账；水分只影响结算金额。" + App.dep("C11") + "</span>";
+    }
+  };
+
+  M.updateOutboundAvailable = function () {
+    var sel = document.getElementById("outbound-batch");
+    var avail = sel && sel.options[sel.selectedIndex] ? parseFloat(sel.options[sel.selectedIndex].dataset.available || 0) : 0;
+    var el = document.getElementById("outbound-available");
+    if (el) el.value = App.fmt(avail);
+    var box = document.getElementById("outbound-calc");
+    if (box) box.innerHTML = "当前批次可用 <strong>" + App.fmt(avail) + " t</strong>；审核时再次校验，禁止负库存。" + App.dep("C19");
+  };
+
+  M.saveMaster = function (tab) {
+    var data = fd("master-form");
+    if (!data) return;
+    var code = v(data, "code");
+    var name = v(data, "name");
+    if (!code || !name) { App.toast("编码与名称不能为空", "danger"); return; }
+    if (tab === "materials") {
+      DB.materials.push({ code: code, name: name, type: v(data, "type"), spec: v(data, "spec") || "待补充", unit: "吨", warehouse: v(data, "warehouse"), status: "启用", stock: 0, available: 0 });
+    } else if (tab === "suppliers") {
+      DB.suppliers.push({ code: code, name: name, type: v(data, "type"), contact: v(data, "contact"), phone: v(data, "phone"), status: "启用", materials: v(data, "materials") || "待补充" });
+    } else if (tab === "customers") {
+      DB.customers.push({ code: code, name: name, type: v(data, "type"), contact: v(data, "contact"), phone: v(data, "phone"), status: "启用" });
+    } else if (tab === "warehouses") {
+      DB.warehouses.push({ code: code, name: name, location: v(data, "location"), capacity: n(data, "capacity") || 5000, stock: 0, manager: v(data, "manager") || "待定", status: "启用" });
+    } else if (tab === "contracts") {
+      DB.contracts.push({ code: code, supplier: v(data, "supplier"), material: v(data, "material"), price: n(data, "price"), tax: n(data, "tax") || 13, start: v(data, "start"), end: v(data, "end"), status: "有效" });
+    }
+    audit(code, "新增主数据", "status", "—", "启用", tab);
+    App.closeModal();
+    App.rerender();
+    App.toast("主数据已新增：" + code);
+  };
+
+  M.savePo = function () {
+    var data = fd("po-form");
+    if (!data) return;
+    var qty = n(data, "qty"), price = n(data, "price");
+    if (!qty || !price) { App.toast("订单量与单价必须大于 0", "danger"); return; }
+    var id = nextId("PO-20261218-", DB.purchaseOrders);
+    DB.purchaseOrders.unshift({ id: id, supplier: v(data, "supplier"), material: v(data, "material"), qty: qty, received: 0, price: price, tax: n(data, "tax") || 13, date: "2026-12-18", delivery: v(data, "delivery"), warehouse: v(data, "warehouse"), status: "执行中" });
+    audit(id, "创建采购订单", "status", "—", "执行中", v(data, "note"));
+    closeAnd("purchase-orders");
+    App.toast("采购订单已创建：" + id);
+  };
+
+  M.saveSo = function () {
+    var data = fd("so-form");
+    if (!data) return;
+    var qty = n(data, "qty"), price = n(data, "price");
+    if (!qty || !price) { App.toast("订单量与单价必须大于 0", "danger"); return; }
+    var id = nextId("SO-20261218-", DB.salesOrders);
+    DB.salesOrders.unshift({ id: id, customer: v(data, "customer"), material: v(data, "material"), qty: qty, shipped: 0, price: price, tax: n(data, "tax") || 13, date: "2026-12-18", delivery: v(data, "delivery"), warehouse: v(data, "warehouse"), status: "待审核" });
+    audit(id, "创建销售订单", "status", "—", "待审核", "");
+    closeAnd("sales-orders");
+    App.toast("销售订单已创建：" + id);
+  };
+
+  M.saveInbound = function () {
+    var data = fd("inbound-form");
+    if (!data) return;
+    var gross = n(data, "gross"), tare = n(data, "tare");
+    if (gross <= tare || gross <= 0) { App.toast("毛重必须大于皮重", "danger"); return; }
+    var po = DB.purchaseOrders.find(function (p) { return p.id === v(data, "po"); });
+    if (!po) { App.toast("采购订单不存在", "danger"); return; }
+    var net = gross - tare;
+    if (po.received + net > po.qty * 1.03) { App.toast("超出订单容差 3%：订单 " + App.fmt(po.qty) + " t，已入库 " + App.fmt(po.received) + " t", "danger"); return; }
+    var id = nextId("IN-20261218-", DB.inbound);
+    var batch = nextBatchId();
+    DB.inbound.unshift({ id: id, po: po.id, supplier: po.supplier, material: po.material, batch: batch, warehouse: po.warehouse, date: "2026-12-18", gross: gross, tare: tare, net: net, quality: v(data, "quality"), lab: v(data, "lab") || "—", settlement: "暂估", status: "待审核" });
+    audit(id, "创建入库单", "status", "—", "待审核", "批次 " + batch + " · 净重 " + App.fmt(net) + " t");
+    closeAnd("purchase-inbound");
+    App.toast("入库单已创建并提交：" + id + " · 批次 " + batch);
+  };
+
+  M.saveOutbound = function () {
+    var data = fd("outbound-form");
+    if (!data) return;
+    var so = DB.salesOrders.find(function (s) { return s.id === v(data, "so"); });
+    var batch = DB.batches.find(function (b) { return b.id === v(data, "batch"); });
+    var qty = n(data, "qty");
+    if (!so || !batch) { App.toast("订单或批次不存在", "danger"); return; }
+    if (so.status === "待审核") { App.toast("销售订单尚未审核，不能出库", "danger"); return; }
+    if (batch.quality !== "合格") { App.toast("批次质量状态为“" + batch.quality + "”，不可出库", "danger"); return; }
+    if (qty <= 0) { App.toast("出库数量必须大于 0", "danger"); return; }
+    if (qty > batch.available) { App.toast("可用量不足：当前可用 " + App.fmt(batch.available) + " t", "danger"); return; }
+    if (qty > so.qty - so.shipped) { App.toast("超出订单剩余量 " + App.fmt(so.qty - so.shipped) + " t", "danger"); return; }
+    var id = nextId("OUT-20261218-", DB.outbound);
+    batch.out += qty;
+    batch.available -= qty;
+    so.shipped += qty;
+    so.status = so.shipped >= so.qty ? "已完成" : "部分出库";
+    DB.outbound.unshift({ id: id, so: so.id, customer: so.customer, material: so.material, batch: batch.id, warehouse: so.warehouse, date: "2026-12-18", qty: qty, price: so.price, type: "销售出库", status: "已完成" });
+    addFlow(id, "销售出库", so.material, batch.id, "出", qty, so.warehouse, batch.available);
+    DB.inventorySummary.outbound += qty;
+    DB.inventorySummary.closing -= qty;
+    DB.inventorySummary.available -= qty;
+    audit(id, "审核出库", "status", "待审核", "已完成", so.material + " " + App.fmt(qty) + " t · 批次 " + batch.id);
+    closeAnd("sales-outbound");
+    App.toast("出库已审核：" + id + " · 扣减批次 " + batch.id);
+  };
+
+  M.saveAdjust = function () {
+    var data = fd("adjust-form");
+    if (!data) return;
+    var qty = Math.abs(n(data, "qty"));
+    if (!qty) { App.toast("调整数量必须大于 0", "danger"); return; }
+    var type = v(data, "type");
+    var signed = type === "盘亏" ? -qty : qty;
+    var id = nextId("ADJ-20261218-", DB.adjustments);
+    DB.adjustments.unshift({ id: id, type: type, source: "手工创建", warehouse: v(data, "warehouse"), material: v(data, "material"), batch: v(data, "batch"), qty: signed, reason: v(data, "reason"), date: "2026-12-18", status: "待审核", owner: "李静" });
+    audit(id, "创建调整单", "qty", "—", (signed > 0 ? "+" : "") + App.fmt(signed) + " t", v(data, "reason"));
+    closeAnd("inventory-adjustments");
+    App.toast("调整单已创建，等待审批：" + id);
+  };
+
+  M.saveTransfer = function () {
+    var data = fd("transfer-form");
+    if (!data) return;
+    if (v(data, "from") === v(data, "to")) { App.toast("调出与调入仓库不能相同", "danger"); return; }
+    var batch = DB.batches.find(function (b) { return b.id === v(data, "batch"); });
+    var qty = n(data, "qty");
+    if (!batch || qty <= 0) { App.toast("请选择批次并填写数量", "danger"); return; }
+    if (qty > batch.available) { App.toast("批次可用量不足：当前可用 " + App.fmt(batch.available) + " t", "danger"); return; }
+    var id = nextId("TR-20261218-", DB.transfers);
+    DB.transfers.unshift({ id: id, from: v(data, "from"), to: v(data, "to"), material: batch.material, batch: batch.id, qty: qty, date: "2026-12-18", status: "待审核", owner: "李静" });
+    audit(id, "创建调拨单", "status", "—", "待审核", v(data, "from") + " → " + v(data, "to") + " · " + App.fmt(qty) + " t");
+    closeAnd("inventory-adjustments");
+    App.toast("调拨单已创建，等待审批：" + id);
+  };
+
+  M.saveCount = function () {
+    var data = fd("count-form");
+    if (!data) return;
+    var c = DB.counts[0];
+    c.lines.forEach(function (l) {
+      var actual = parseFloat(data.get("actual_" + l.batch));
+      if (!isNaN(actual)) l.actual = actual;
+      var reason = data.get("reason_" + l.batch);
+      if (reason != null) l.reason = String(reason).trim();
+    });
+    audit(c.id, "保存实盘数据", "actual", "—", "已更新", "差异合计 " + App.fmt(c.lines.reduce(function (s, l) { return s + (l.actual - l.book); }, 0)) + " t");
+    App.closeModal();
+    App.rerender();
+    App.toast("实盘数据已保存，请提交审批");
+  };
+
+  M.saveCountLine = function (batch) {
+    var data = fd("count-line-form");
+    if (!data) return;
+    var c = DB.counts[0];
+    var l = c.lines.find(function (x) { return x.batch === batch; });
+    if (!l) return;
+    l.actual = n(data, "actual");
+    l.reason = v(data, "reason");
+    l.note = v(data, "note");
+    audit(c.id, "录入实盘", "actual", String(l.book), String(l.actual), l.reason);
+    App.closeModal();
+    App.rerender();
+    App.toast("实盘已更新：" + batch);
+  };
+
+  M.submitCount = function () {
+    var c = DB.counts[0];
+    if (c.status === "待审核") { App.toast("盘点单已提交，等待审批", "warning"); return; }
+    c.status = "待审核";
+    audit(c.id, "提交盘点审批", "status", "盘点中", "待审核", "差异合计 " + App.fmt(c.lines.reduce(function (s, l) { return s + (l.actual - l.book); }, 0)) + " t");
+    App.rerender();
+    App.toast("盘点单已提交审批");
+  };
+
+  M.confirmApprove = function (type, id) {
+    App.closeModal();
+    if (type === "inbound") M.approveInbound(id);
+    else if (type === "adjust") M.approveAdjust(id);
+    else if (type === "po") {
+      var po = DB.purchaseOrders.find(function (x) { return x.id === id; });
+      if (po) { po.status = "执行中"; audit(id, "审核采购订单", "status", "待审核", "执行中", ""); }
+      App.rerender(); App.toast("采购订单已审核：" + id);
+    } else if (type === "so") {
+      var so = DB.salesOrders.find(function (x) { return x.id === id; });
+      if (so) { so.status = "已审核"; audit(id, "审核销售订单", "status", "待审核", "已审核", ""); }
+      App.rerender(); App.toast("销售订单已审核：" + id);
+    } else if (type === "transfer") {
+      var tr = DB.transfers.find(function (x) { return x.id === id; });
+      if (tr) {
+        tr.status = "已审核";
+        var b = DB.batches.find(function (x) { return x.id === tr.batch; });
+        if (b) {
+          b.out += tr.qty;
+          b.available -= tr.qty;
+          addFlow(id, "调拨出库", b.material, b.id, "出", tr.qty, tr.from, b.available);
+          var dest = {
+            id: nextBatchId(), material: b.material, supplier: b.supplier, warehouse: tr.to, location: "待分配",
+            arrival: "2026-12-18", vehicle: "厂内调拨", inbound: tr.id, lab: b.lab, quality: b.quality,
+            qty: tr.qty, out: 0, frozen: 0, available: tr.qty, age: 0, status: "正常"
+          };
+          DB.batches.unshift(dest);
+          addFlow(id, "内部调拨", b.material, dest.id, "入", tr.qty, tr.to, tr.qty);
+        }
+        audit(id, "审核调拨", "status", "待审核", "已审核", tr.from + " → " + tr.to);
+      }
+      App.rerender(); App.toast("调拨单已审核：" + id);
+    }
+  };
+
+  M.approveInbound = function (id) {
+    var d = DB.inbound.find(function (x) { return x.id === id; });
+    if (!d || d.status !== "待审核") { App.toast("该入库单当前不可审核", "warning"); return; }
+    d.status = "已审核";
+    var po = DB.purchaseOrders.find(function (p) { return p.id === d.po; });
+    if (po) {
+      po.received += d.net;
+      if (po.received >= po.qty) po.status = "已完成";
+    }
+    var b = DB.batches.find(function (x) { return x.id === d.batch; });
+    if (!b) {
+      b = { id: d.batch, material: d.material, supplier: d.supplier, warehouse: d.warehouse, location: "待分配", arrival: d.date, vehicle: "待补", inbound: d.id, lab: d.lab, quality: d.quality, qty: d.net, out: 0, frozen: 0, available: 0, age: 0, status: "正常" };
+      DB.batches.unshift(b);
+    }
+    var isGood = d.quality === "合格";
+    b.frozen = isGood ? 0 : d.net;
+    b.available = isGood ? d.net : 0;
+    b.status = isGood ? "正常" : "冻结";
+    addFlow(d.id, "采购入库", d.material, d.batch, "入", d.net, d.warehouse, d.net);
+    DB.inventorySummary.inbound += d.net;
+    DB.inventorySummary.closing += d.net;
+    if (isGood) DB.inventorySummary.available += d.net; else DB.inventorySummary.frozen += d.net;
+    audit(d.id, "审核入库", "status", "待审核", "已审核", "入库 " + App.fmt(d.net) + " t · 质量 " + d.quality);
+    App.rerender();
+    App.toast("入库已审核：" + id + " · 库存流水 +" + App.fmt(d.net) + " t");
+  };
+
+  M.approveAdjust = function (id) {
+    var a = DB.adjustments.find(function (x) { return x.id === id; });
+    if (!a || a.status !== "待审核") { App.toast("该调整单当前不可审核", "warning"); return; }
+    a.status = "已审核";
+    var b = DB.batches.find(function (x) { return x.id === a.batch; });
+    if (b) {
+      b.qty += a.qty;
+      b.available += a.qty;
+      addFlow(a.id, "库存调整", b.material, b.id, a.qty >= 0 ? "入" : "出", Math.abs(a.qty), b.warehouse, b.available);
+      DB.inventorySummary.adjust += a.qty;
+      DB.inventorySummary.closing += a.qty;
+      DB.inventorySummary.available += a.qty;
+      if (b.available < 0) { b.available = 0; App.toast("调整后可用量为负，已阻断为 0", "danger"); }
+    }
+    audit(a.id, "审核调整", "status", "待审核", "已审核", a.reason + " · " + App.fmt(a.qty) + " t");
+    App.rerender();
+    App.toast("调整单已审核：" + id);
+  };
+
+  M.runCheck = function () {
+    DB.monthClose.lastCheck = "2026-12-18 10:24";
+    audit("MONTH-2026-12", "执行月结检查", "lastCheck", "—", DB.monthClose.lastCheck, "6 项检查");
+    App.rerender();
+    App.toast("月结检查完成：3 项异常待处理", "warning");
+  };
+
+  M.resolveChecks = function () {
+    DB.monthClose.checks.forEach(function (c) { c.status = "pass"; c.count = 0; c.detail = "已处理"; });
+    App.state.monthResolved = true;
+    DB.monthClose.lastCheck = "2026-12-18 10:28";
+    audit("MONTH-2026-12", "异常清零（演示）", "checks", "3 项异常", "全部通过", "演示操作");
+    App.rerender();
+    App.toast("演示：异常已清零，可以锁账");
+  };
+
+  M.lockClose = function () {
+    var allPass = DB.monthClose.checks.every(function (c) { return c.status === "pass"; });
+    if (!allPass) { App.toast("存在未通过检查，不能锁账", "danger"); return; }
+    DB.monthClose.status = "已锁账";
+    DB.monthClose.lockedAt = "2026-12-18 10:30";
+    audit("MONTH-2026-12", "锁账", "status", "开放", "已锁账", "2026-12 会计期间");
+    App.rerender();
+    App.toast("2026-12 已锁账，历史数据不可修改");
+  };
+
+  M.unlockClose = function () {
+    App.openModal({
+      title: "确认反结账", sub: "反结账将重新开放 2026-12 期间",
+      body: '<div class="confirm-box"><div class="confirm-icon danger"><svg class="icon"><use href="#i-alert"></use></svg></div><h4>反结账需双人审批</h4><p>反结账后历史单据可被修改，必须重新执行检查并留痕。</p><div class="summary">当前锁账时间：' + DB.monthClose.lockedAt + " · 操作人：李静</div></div>",
+      foot: '<span class="spacer"></span><button class="btn secondary" data-action="close-modal">取消</button><button class="btn danger" data-action="confirm-unlock">确认反结账</button>'
+    });
+  };
+
+  M.confirmUnlock = function () {
+    DB.monthClose.status = "开放";
+    DB.monthClose.lockedAt = "—";
+    audit("MONTH-2026-12", "反结账", "status", "已锁账", "开放", "双人审批演示");
+    App.closeModal();
+    App.rerender();
+    App.toast("已反结账，2026-12 重新开放", "warning");
+  };
+
+  M.toggleFreeze = function (id) {
+    var b = DB.batches.find(function (x) { return x.id === id; });
+    if (!b) return;
+    if (b.frozen > 0) {
+      if (b.quality !== "合格") { App.toast("质量状态为“" + b.quality + "”的批次不可解冻", "danger"); return; }
+      b.available += b.frozen;
+      b.frozen = 0;
+      b.status = "正常";
+      audit(b.id, "解冻批次", "frozen", String(b.frozen), "0", "人工解冻");
+      App.toast("批次已解冻：" + id);
+    } else {
+      var amount = b.available;
+      b.frozen = amount;
+      b.available = 0;
+      b.status = "冻结";
+      audit(b.id, "冻结批次", "frozen", "0", String(amount), "人工冻结");
+      App.toast("批次已冻结：" + id + " · " + App.fmt(amount) + " t");
+    }
+    App.closeDrawer();
+    App.rerender();
+  };
+})();
+
+  </script>
+</body>
+</html>
